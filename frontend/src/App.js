@@ -1,54 +1,908 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { useState, useEffect, createContext, useContext } from "react";
+import "./App.css";
 import axios from "axios";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Auth Context
+const AuthContext = createContext();
+
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const checkAuth = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
+      setUser(response.data);
+    } catch (error) {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const processSessionId = async (sessionId) => {
+    try {
+      setLoading(true);
+      await axios.post(`${API}/auth/session`, { session_id: sessionId }, { withCredentials: true });
+      await checkAuth();
+      // Clean URL fragment
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch (error) {
+      console.error('Authentication failed:', error);
+      setLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
+      setUser(null);
+    } catch (error) {
+      console.error('Logout failed:', error);
     }
   };
 
   useEffect(() => {
-    helloWorldApi();
+    // Check for session_id in URL fragment
+    const fragment = window.location.hash.substring(1);
+    const params = new URLSearchParams(fragment);
+    const sessionId = params.get('session_id');
+
+    if (sessionId) {
+      processSessionId(sessionId);
+    } else {
+      checkAuth();
+    }
   }, []);
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <AuthContext.Provider value={{ user, loading, logout, checkAuth }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return context;
+};
+
+// Login Component
+const LoginPage = () => {
+  const handleLogin = () => {
+    const redirectUrl = `${window.location.origin}/dashboard`;
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md text-center">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">יומן מסחר מקצועי</h1>
+          <h2 className="text-xl font-semibold text-blue-600 mb-4">Professional Trading Journal</h2>
+          <p className="text-gray-600">נהל את העסקאות שלך בצורה מקצועית ושפר את הביצועים</p>
+        </div>
+        
+        <div className="space-y-4">
+          <button
+            onClick={handleLogin}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 flex items-center justify-center space-x-2"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            <span>התחבר עם Google</span>
+          </button>
+          
+          <div className="text-sm text-gray-500">
+            <p>בלחיצה על התחבר, אתה מסכים לתנאי השימוש</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
 
-function App() {
+// Position Size Calculator Component
+const PositionSizeCalculator = () => {
+  const [portfolioSize, setPortfolioSize] = useState('');
+  const [riskPercentage, setRiskPercentage] = useState('2');
+  const [entryPrice, setEntryPrice] = useState('');
+  const [stopLossPrice, setStopLossPrice] = useState('');
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const calculatePositionSize = async () => {
+    if (!portfolioSize || !entryPrice || !stopLossPrice) {
+      alert('אנא מלא את כל השדות הנדרשים');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/calculate-position-size`, {
+        portfolio_size: parseFloat(portfolioSize),
+        risk_percentage: parseFloat(riskPercentage),
+        entry_price: parseFloat(entryPrice),
+        stop_loss_price: parseFloat(stopLossPrice)
+      }, { withCredentials: true });
+      
+      setResult(response.data);
+    } catch (error) {
+      console.error('Error calculating position size:', error);
+      alert('שגיאה בחישוב גודל הפוזיציה');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="bg-white rounded-lg shadow-lg p-6">
+      <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">מחשבון גודל פוזיציה</h3>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">גודל תיק (₪)</label>
+          <input
+            type="number"
+            value={portfolioSize}
+            onChange={(e) => setPortfolioSize(e.target.value)}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            placeholder="100000"
+          />
+        </div>
+        
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">אחוז סיכון (%)</label>
+          <input
+            type="number"
+            value={riskPercentage}
+            onChange={(e) => setRiskPercentage(e.target.value)}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            placeholder="2"
+            step="0.1"
+          />
+        </div>
+        
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">מחיר כניסה (₪)</label>
+          <input
+            type="number"
+            value={entryPrice}
+            onChange={(e) => setEntryPrice(e.target.value)}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            placeholder="100"
+            step="0.01"
+          />
+        </div>
+        
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">מחיר סטופ לוס (₪)</label>
+          <input
+            type="number"
+            value={stopLossPrice}
+            onChange={(e) => setStopLossPrice(e.target.value)}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            placeholder="95"
+            step="0.01"
+          />
+        </div>
+      </div>
+      
+      <button
+        onClick={calculatePositionSize}
+        disabled={loading}
+        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 mb-4"
+      >
+        {loading ? 'מחשב...' : 'חשב גודל פוזיציה'}
+      </button>
+      
+      {result && (
+        <div className="bg-gray-50 rounded-lg p-4 text-right">
+          <h4 className="font-semibold text-gray-900 mb-2">תוצאות החישוב:</h4>
+          <div className="space-y-2 text-sm">
+            <p><span className="font-medium">גודל פוזיציה מומלץ:</span> {result.position_size.toLocaleString()} יחידות</p>
+            <p><span className="font-medium">סכום סיכון:</span> ₪{result.risk_amount.toLocaleString()}</p>
+            <p><span className="font-medium">הפסד מקסימלי:</span> ₪{result.max_loss.toLocaleString()}</p>
+            <p className="text-xs text-gray-600 mt-2">{result.calculation_details}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
+};
+
+// Trade Form Component
+const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
+  const [formData, setFormData] = useState({
+    date: editTrade ? editTrade.date : new Date().toISOString().split('T')[0],
+    time: editTrade ? editTrade.time : new Date().toTimeString().split(' ')[0].substring(0, 5),
+    asset: editTrade ? editTrade.asset : '',
+    quantity: editTrade ? editTrade.quantity : '',
+    order_type: editTrade ? editTrade.order_type : 'buy',
+    entry_price: editTrade ? editTrade.entry_price : '',
+    commission: editTrade ? editTrade.commission : '0',
+    entry_reason: editTrade ? editTrade.entry_reason : '',
+    profit_target: editTrade ? editTrade.profit_target || '' : '',
+    stop_loss: editTrade ? editTrade.stop_loss || '' : '',
+    target_reasoning: editTrade ? editTrade.target_reasoning || '' : ''
+  });
+  
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    try {
+      if (editTrade) {
+        await axios.put(`${API}/trades/${editTrade.id}`, formData, { withCredentials: true });
+        onTradeUpdated();
+      } else {
+        await axios.post(`${API}/trades`, formData, { withCredentials: true });
+        onTradeAdded();
+        // Reset form
+        setFormData({
+          date: new Date().toISOString().split('T')[0],
+          time: new Date().toTimeString().split(' ')[0].substring(0, 5),
+          asset: '',
+          quantity: '',
+          order_type: 'buy',
+          entry_price: '',
+          commission: '0',
+          entry_reason: '',
+          profit_target: '',
+          stop_loss: '',
+          target_reasoning: ''
+        });
+      }
+    } catch (error) {
+      console.error('Error saving trade:', error);
+      alert('שגיאה בשמירת העסקה');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow-lg p-6">
+      <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">
+        {editTrade ? 'עריכת עסקה' : 'הוספת עסקה חדשה'}
+      </h3>
+      
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">תאריך</label>
+            <input
+              type="date"
+              name="date"
+              value={formData.date}
+              onChange={handleChange}
+              required
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">שעה</label>
+            <input
+              type="time"
+              name="time"
+              value={formData.time}
+              onChange={handleChange}
+              required
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">נכס/מניה</label>
+            <input
+              type="text"
+              name="asset"
+              value={formData.asset}
+              onChange={handleChange}
+              required
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="TEVA"
+            />
+          </div>
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">כמות</label>
+            <input
+              type="number"
+              name="quantity"
+              value={formData.quantity}
+              onChange={handleChange}
+              required
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="100"
+            />
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">סוג פקודה</label>
+            <select
+              name="order_type"
+              value={formData.order_type}
+              onChange={handleChange}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            >
+              <option value="buy">קנייה</option>
+              <option value="sell">מכירה</option>
+            </select>
+          </div>
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">מחיר כניסה (₪)</label>
+            <input
+              type="number"
+              name="entry_price"
+              value={formData.entry_price}
+              onChange={handleChange}
+              required
+              step="0.01"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="100.50"
+            />
+          </div>
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">עמלה (₪)</label>
+            <input
+              type="number"
+              name="commission"
+              value={formData.commission}
+              onChange={handleChange}
+              step="0.01"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="5.00"
+            />
+          </div>
+        </div>
+        
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">סיבת כניסה לעסקה</label>
+          <textarea
+            name="entry_reason"
+            value={formData.entry_reason}
+            onChange={handleChange}
+            required
+            rows={3}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            placeholder="ניתוח טכני - פריצת רמת התנגדות..."
+          />
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">יעד רווח (₪)</label>
+            <input
+              type="number"
+              name="profit_target"
+              value={formData.profit_target}
+              onChange={handleChange}
+              step="0.01"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="105.00"
+            />
+          </div>
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">סטופ לוס (₪)</label>
+            <input
+              type="number"
+              name="stop_loss"
+              value={formData.stop_loss}
+              onChange={handleChange}
+              step="0.01"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="95.00"
+            />
+          </div>
+        </div>
+        
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">נימוק לבחירת יעדים</label>
+          <textarea
+            name="target_reasoning"
+            value={formData.target_reasoning}
+            onChange={handleChange}
+            rows={2}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            placeholder="יעד בהתבסס על פיבונאצ'י 61.8%..."
+          />
+        </div>
+        
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition duration-200"
+        >
+          {loading ? 'שומר...' : (editTrade ? 'עדכן עסקה' : 'הוסף עסקה')}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+// Trades List Component
+const TradesList = ({ trades, onTradeUpdated }) => {
+  const [selectedTrade, setSelectedTrade] = useState(null);
+  const [showCloseModal, setShowCloseModal] = useState(false);
+  const [closeFormData, setCloseFormData] = useState({
+    exit_price: '',
+    exit_reason: '',
+    emotional_score: '',
+    emotional_state: '',
+    lessons_learned: '',
+    management_notes: ''
+  });
+
+  const handleCloseTrade = async (trade) => {
+    setSelectedTrade(trade);
+    setShowCloseModal(true);
+    setCloseFormData({
+      exit_price: '',
+      exit_reason: '',
+      emotional_score: '',
+      emotional_state: '',
+      lessons_learned: '',
+      management_notes: ''
+    });
+  };
+
+  const submitCloseTrade = async () => {
+    try {
+      await axios.put(`${API}/trades/${selectedTrade.id}`, {
+        ...closeFormData,
+        status: 'closed'
+      }, { withCredentials: true });
+      
+      setShowCloseModal(false);
+      onTradeUpdated();
+    } catch (error) {
+      console.error('Error closing trade:', error);
+      alert('שגיאה בסגירת העסקה');
+    }
+  };
+
+  const formatPnL = (amount, percent) => {
+    if (amount === null || amount === undefined) return 'N/A';
+    const color = amount >= 0 ? 'text-green-600' : 'text-red-600';
+    return (
+      <span className={color}>
+        ₪{amount.toFixed(2)} ({percent?.toFixed(2)}%)
+      </span>
+    );
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+      <div className="px-6 py-4 border-b border-gray-200">
+        <h3 className="text-xl font-bold text-gray-900 text-right">רשימת עסקאות</h3>
+      </div>
+      
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-gray-50">
+            <tr className="text-right">
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">תאריך</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">נכס</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">סוג</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">כמות</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">מחיר כניסה</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">מחיר יציאה</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">רווח/הפסד</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">סטטוס</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">פעולות</th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {trades.map((trade) => (
+              <tr key={trade.id} className="hover:bg-gray-50">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {trade.date} {trade.time}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {trade.asset}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <span className={`px-2 py-1 rounded-full text-xs ${
+                    trade.order_type === 'buy' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                  }`}>
+                    {trade.order_type === 'buy' ? 'קנייה' : 'מכירה'}
+                  </span>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {trade.quantity.toLocaleString()}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  ₪{trade.entry_price.toFixed(2)}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {trade.exit_price ? `₪${trade.exit_price.toFixed(2)}` : '-'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {formatPnL(trade.result_amount, trade.result_percent)}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <span className={`px-2 py-1 rounded-full text-xs ${
+                    trade.status === 'open' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'
+                  }`}>
+                    {trade.status === 'open' ? 'פתוחה' : 'סגורה'}
+                  </span>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {trade.status === 'open' && (
+                    <button
+                      onClick={() => handleCloseTrade(trade)}
+                      className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs transition duration-200"
+                    >
+                      סגור עסקה
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      
+      {trades.length === 0 && (
+        <div className="px-6 py-8 text-center text-gray-500">
+          אין עסקאות להצגה
+        </div>
+      )}
+      
+      {/* Close Trade Modal */}
+      {showCloseModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h4 className="text-lg font-bold text-gray-900 mb-4 text-right">
+              סגירת עסקה - {selectedTrade.asset}
+            </h4>
+            
+            <div className="space-y-4">
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 mb-2">מחיר יציאה (₪)</label>
+                <input
+                  type="number"
+                  value={closeFormData.exit_price}
+                  onChange={(e) => setCloseFormData({...closeFormData, exit_price: e.target.value})}
+                  className="w-full p-2 border border-gray-300 rounded-lg text-right"
+                  step="0.01"
+                  required
+                />
+              </div>
+              
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 mb-2">סיבת סגירה</label>
+                <textarea
+                  value={closeFormData.exit_reason}
+                  onChange={(e) => setCloseFormData({...closeFormData, exit_reason: e.target.value})}
+                  className="w-full p-2 border border-gray-300 rounded-lg text-right"
+                  rows={2}
+                  placeholder="הגיע ליעד רווח..."
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-right">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">ציון רגשי (1-10)</label>
+                  <input
+                    type="number"
+                    value={closeFormData.emotional_score}
+                    onChange={(e) => setCloseFormData({...closeFormData, emotional_score: e.target.value})}
+                    className="w-full p-2 border border-gray-300 rounded-lg text-right"
+                    min="1"
+                    max="10"
+                  />
+                </div>
+                
+                <div className="text-right">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">מצב רגשי</label>
+                  <select
+                    value={closeFormData.emotional_state}
+                    onChange={(e) => setCloseFormData({...closeFormData, emotional_state: e.target.value})}
+                    className="w-full p-2 border border-gray-300 rounded-lg text-right"
+                  >
+                    <option value="">בחר...</option>
+                    <option value="confident">בטוח</option>
+                    <option value="stressed">לחוץ</option>
+                    <option value="calm">רגוע</option>
+                    <option value="fearful">מפוחד</option>
+                    <option value="excited">נרגש</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 mb-2">לקחים מהעסקה</label>
+                <textarea
+                  value={closeFormData.lessons_learned}
+                  onChange={(e) => setCloseFormData({...closeFormData, lessons_learned: e.target.value})}
+                  className="w-full p-2 border border-gray-300 rounded-lg text-right"
+                  rows={2}
+                  placeholder="מה למדתי מהעסקה הזו..."
+                />
+              </div>
+            </div>
+            
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={submitCloseTrade}
+                className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg transition duration-200"
+              >
+                סגור עסקה
+              </button>
+              <button
+                onClick={() => setShowCloseModal(false)}
+                className="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg transition duration-200"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Statistics Component
+const Statistics = ({ stats }) => {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+        <h4 className="text-lg font-semibold text-gray-900 mb-2">סה"כ עסקאות</h4>
+        <p className="text-3xl font-bold text-blue-600">{stats.total_trades}</p>
+      </div>
+      
+      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+        <h4 className="text-lg font-semibold text-gray-900 mb-2">אחוז הצלחה</h4>
+        <p className="text-3xl font-bold text-green-600">{stats.win_rate?.toFixed(1)}%</p>
+      </div>
+      
+      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+        <h4 className="text-lg font-semibold text-gray-900 mb-2">רווח כולל</h4>
+        <p className={`text-3xl font-bold ${stats.total_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+          ₪{stats.total_pnl?.toFixed(2)}
+        </p>
+      </div>
+      
+      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+        <h4 className="text-lg font-semibold text-gray-900 mb-2">יחס רווח/הפסד</h4>
+        <p className="text-3xl font-bold text-purple-600">{stats.profit_factor?.toFixed(2)}</p>
+      </div>
+    </div>
+  );
+};
+
+// Main Dashboard Component
+const Dashboard = () => {
+  const { user, logout } = useAuth();
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [trades, setTrades] = useState([]);
+  const [stats, setStats] = useState({});
+  const [loading, setLoading] = useState(true);
+
+  const fetchTrades = async () => {
+    try {
+      const response = await axios.get(`${API}/trades`, { withCredentials: true });
+      setTrades(response.data);
+    } catch (error) {
+      console.error('Error fetching trades:', error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await axios.get(`${API}/stats`, { withCredentials: true });
+      setStats(response.data);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  };
+
+  const fetchData = async () => {
+    setLoading(true);
+    await Promise.all([fetchTrades(), fetchStats()]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleTradeUpdated = () => {
+    fetchData();
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">טוען נתונים...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const openTrades = trades.filter(trade => trade.status === 'open');
+  const closedTrades = trades.filter(trade => trade.status === 'closed');
+
+  return (
+    <div className="min-h-screen bg-gray-50" dir="rtl">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <h1 className="text-2xl font-bold text-gray-900">יומן מסחר מקצועי</h1>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-gray-600">שלום, {user?.name}</span>
+              <button
+                onClick={logout}
+                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200"
+              >
+                התנתק
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation */}
+      <nav className="bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex space-x-8">
+            {[
+              { id: 'dashboard', label: 'דשבורד' },
+              { id: 'add-trade', label: 'הוספת עסקה' },
+              { id: 'trades', label: 'עסקאות' },
+              { id: 'calculator', label: 'מחשבון פוזיציה' }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`py-4 px-2 border-b-2 font-medium text-sm transition duration-200 ${
+                  activeTab === tab.id
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {activeTab === 'dashboard' && (
+          <div>
+            <Statistics stats={stats} />
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">עסקאות פתוחות</h3>
+                {openTrades.length > 0 ? (
+                  <div className="space-y-3">
+                    {openTrades.slice(0, 5).map((trade) => (
+                      <div key={trade.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <div className="text-right">
+                          <p className="font-semibold">{trade.asset}</p>
+                          <p className="text-sm text-gray-600">{trade.quantity} יחידות • ₪{trade.entry_price}</p>
+                        </div>
+                        <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs">
+                          {trade.order_type === 'buy' ? 'קנייה' : 'מכירה'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">אין עסקאות פתוחות</p>
+                )}
+              </div>
+              
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">עסקאות אחרונות</h3>
+                {closedTrades.length > 0 ? (
+                  <div className="space-y-3">
+                    {closedTrades.slice(0, 5).map((trade) => (
+                      <div key={trade.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <div className="text-right">
+                          <p className="font-semibold">{trade.asset}</p>
+                          <p className="text-sm text-gray-600">{trade.date}</p>
+                        </div>
+                        <div className={`text-sm font-semibold ${
+                          trade.result_amount >= 0 ? 'text-green-600' : 'text-red-600'
+                        }`}>
+                          ₪{trade.result_amount?.toFixed(2)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">אין עסקאות סגורות</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {activeTab === 'add-trade' && (
+          <TradeForm onTradeAdded={handleTradeUpdated} />
+        )}
+        
+        {activeTab === 'trades' && (
+          <TradesList trades={trades} onTradeUpdated={handleTradeUpdated} />
+        )}
+        
+        {activeTab === 'calculator' && (
+          <PositionSizeCalculator />
+        )}
+      </main>
+    </div>
+  );
+};
+
+// Loading Component
+const LoadingScreen = () => {
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-gray-600">טוען...</p>
+      </div>
+    </div>
+  );
+};
+
+// Main App Component
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
 }
+
+const AppContent = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  return user ? <Dashboard /> : <LoginPage />;
+};
 
 export default App;

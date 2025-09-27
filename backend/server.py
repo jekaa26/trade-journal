@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Cookie, Response, Request
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,13 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timezone, timedelta
+import aiohttp
+import json
+from fastapi.responses import JSONResponse
+from decimal import Decimal
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,32 +28,379 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
-# Define Models
-class StatusCheck(BaseModel):
+# Models
+class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    email: str
+    name: str
+    picture: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserSession(BaseModel):
+    session_token: str
+    user_id: str
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class Trade(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    date: str  # YYYY-MM-DD format
+    time: str  # HH:MM format
+    asset: str  # Stock symbol/name
+    quantity: int
+    order_type: str  # "buy" or "sell"
+    entry_price: float
+    exit_price: Optional[float] = None
+    commission: float = 0.0
+    entry_reason: str  # Technical/Fundamental analysis
+    profit_target: Optional[float] = None
+    stop_loss: Optional[float] = None
+    profit_target_percent: Optional[float] = None
+    stop_loss_percent: Optional[float] = None
+    target_reasoning: Optional[str] = None
+    result_amount: Optional[float] = None
+    result_percent: Optional[float] = None
+    exit_reason: Optional[str] = None
+    management_notes: Optional[str] = None
+    emotional_score: Optional[int] = None  # 1-10 scale
+    emotional_state: Optional[str] = None  # "confident", "stressed", etc.
+    lessons_learned: Optional[str] = None
+    screenshot_url: Optional[str] = None
+    status: str = "open"  # "open", "closed"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class TradeCreate(BaseModel):
+    date: str
+    time: str
+    asset: str
+    quantity: int
+    order_type: str
+    entry_price: float
+    commission: float = 0.0
+    entry_reason: str
+    profit_target: Optional[float] = None
+    stop_loss: Optional[float] = None
+    profit_target_percent: Optional[float] = None
+    stop_loss_percent: Optional[float] = None
+    target_reasoning: Optional[str] = None
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class TradeUpdate(BaseModel):
+    exit_price: Optional[float] = None
+    exit_reason: Optional[str] = None
+    management_notes: Optional[str] = None
+    emotional_score: Optional[int] = None
+    emotional_state: Optional[str] = None
+    lessons_learned: Optional[str] = None
+    screenshot_url: Optional[str] = None
+    status: Optional[str] = None
+
+class PositionSizeCalculation(BaseModel):
+    portfolio_size: float
+    risk_percentage: float
+    entry_price: float
+    stop_loss_price: float
+
+class PositionSizeResult(BaseModel):
+    position_size: int
+    risk_amount: float
+    max_loss: float
+    calculation_details: str
+
+# Authentication helper functions
+async def get_user_from_session_token(session_token: str) -> Optional[User]:
+    """Get user from session token stored in database"""
+    session = await db.sessions.find_one({"session_token": session_token})
+    if not session or session["expires_at"] < datetime.now(timezone.utc):
+        return None
+    
+    user_data = await db.users.find_one({"id": session["user_id"]})
+    if not user_data:
+        return None
+        
+    return User(**user_data)
+
+async def get_current_user(request: Request, session_token: Optional[str] = Cookie(None)) -> Optional[User]:
+    """Get current user from session token (cookie or header)"""
+    token = session_token
+    if not token:
+        # Fallback to Authorization header
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header[7:]
+    
+    if not token:
+        return None
+        
+    return await get_user_from_session_token(token)
+
+# Authentication routes
+@api_router.post("/auth/session")
+async def process_session_id(request: Request, response: Response):
+    """Process session ID from Emergent Auth and create user session"""
+    data = await request.json()
+    session_id = data.get("session_id")
+    
+    if not session_id:
+        raise HTTPException(status_code=400, detail="Session ID required")
+    
+    # Call Emergent Auth API
+    async with aiohttp.ClientSession() as session:
+        headers = {"X-Session-ID": session_id}
+        async with session.get(
+            "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+            headers=headers
+        ) as auth_response:
+            if auth_response.status != 200:
+                raise HTTPException(status_code=401, detail="Invalid session ID")
+            
+            auth_data = await auth_response.json()
+    
+    # Check if user exists, if not create new user
+    user_data = await db.users.find_one({"email": auth_data["email"]})
+    if not user_data:
+        user = User(
+            email=auth_data["email"],
+            name=auth_data["name"],
+            picture=auth_data.get("picture")
+        )
+        await db.users.insert_one(user.dict())
+        user_id = user.id
+    else:
+        user_id = user_data["id"]
+    
+    # Create session
+    session_token = auth_data["session_token"]
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    
+    user_session = UserSession(
+        session_token=session_token,
+        user_id=user_id,
+        expires_at=expires_at
+    )
+    
+    await db.sessions.insert_one(user_session.dict())
+    
+    # Set cookie
+    response.set_cookie(
+        "session_token",
+        session_token,
+        max_age=7 * 24 * 60 * 60,  # 7 days
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/"
+    )
+    
+    return {"success": True, "user": {"email": auth_data["email"], "name": auth_data["name"]}}
+
+@api_router.get("/auth/me")
+async def get_current_user_info(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get current authenticated user info"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response, session_token: Optional[str] = Cookie(None)):
+    """Logout user and clear session"""
+    if session_token:
+        await db.sessions.delete_one({"session_token": session_token})
+    
+    response.delete_cookie("session_token", path="/", samesite="none", secure=True)
+    return {"success": True}
+
+# Position size calculator
+@api_router.post("/calculate-position-size", response_model=PositionSizeResult)
+async def calculate_position_size(calculation: PositionSizeCalculation, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Calculate optimal position size based on risk management"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Formula: Position Size = (Portfolio Size × Risk %) / (Entry Price - Stop Loss Price)
+    risk_amount = calculation.portfolio_size * (calculation.risk_percentage / 100)
+    price_difference = abs(calculation.entry_price - calculation.stop_loss_price)
+    
+    if price_difference == 0:
+        raise HTTPException(status_code=400, detail="Entry price and stop loss cannot be the same")
+    
+    position_size_float = risk_amount / price_difference
+    position_size = int(position_size_float)
+    max_loss = position_size * price_difference
+    
+    calculation_details = f"גודל פוזיציה = ({calculation.portfolio_size:,.2f} × {calculation.risk_percentage}%) / |{calculation.entry_price} - {calculation.stop_loss_price}| = {position_size}"
+    
+    return PositionSizeResult(
+        position_size=position_size,
+        risk_amount=risk_amount,
+        max_loss=max_loss,
+        calculation_details=calculation_details
+    )
+
+# Trade management routes
+@api_router.post("/trades", response_model=Trade)
+async def create_trade(trade_data: TradeCreate, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Create a new trade"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    trade = Trade(**trade_data.dict(), user_id=user.id)
+    await db.trades.insert_one(trade.dict())
+    return trade
+
+@api_router.get("/trades", response_model=List[Trade])
+async def get_trades(request: Request, status: Optional[str] = None, session_token: Optional[str] = Cookie(None)):
+    """Get user's trades"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    query = {"user_id": user.id}
+    if status:
+        query["status"] = status
+    
+    trades = await db.trades.find(query).sort("created_at", -1).to_list(1000)
+    return [Trade(**trade) for trade in trades]
+
+@api_router.get("/trades/{trade_id}", response_model=Trade)
+async def get_trade(trade_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get specific trade"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    trade = await db.trades.find_one({"id": trade_id, "user_id": user.id})
+    if not trade:
+        raise HTTPException(status_code=404, detail="Trade not found")
+    
+    return Trade(**trade)
+
+@api_router.put("/trades/{trade_id}", response_model=Trade)
+async def update_trade(trade_id: str, trade_update: TradeUpdate, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Update existing trade"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    trade = await db.trades.find_one({"id": trade_id, "user_id": user.id})
+    if not trade:
+        raise HTTPException(status_code=404, detail="Trade not found")
+    
+    update_data = {k: v for k, v in trade_update.dict().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc)
+    
+    # Calculate P&L if exit price is provided
+    if "exit_price" in update_data and update_data["exit_price"]:
+        entry_price = trade["entry_price"]
+        exit_price = update_data["exit_price"]
+        quantity = trade["quantity"]
+        commission = trade["commission"]
+        
+        if trade["order_type"] == "buy":
+            result_amount = (exit_price - entry_price) * quantity - commission
+        else:  # sell
+            result_amount = (entry_price - exit_price) * quantity - commission
+        
+        result_percent = (result_amount / (entry_price * quantity)) * 100
+        update_data["result_amount"] = result_amount
+        update_data["result_percent"] = result_percent
+        
+        if "status" not in update_data:
+            update_data["status"] = "closed"
+    
+    await db.trades.update_one({"id": trade_id}, {"$set": update_data})
+    
+    updated_trade = await db.trades.find_one({"id": trade_id})
+    return Trade(**updated_trade)
+
+@api_router.delete("/trades/{trade_id}")
+async def delete_trade(trade_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Delete trade"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    result = await db.trades.delete_one({"id": trade_id, "user_id": user.id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Trade not found")
+    
+    return {"success": True}
+
+# Statistics routes
+@api_router.get("/stats")
+async def get_trading_stats(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get trading statistics"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get all closed trades
+    closed_trades = await db.trades.find({
+        "user_id": user.id,
+        "status": "closed",
+        "result_amount": {"$exists": True}
+    }).to_list(1000)
+    
+    if not closed_trades:
+        return {
+            "total_trades": 0,
+            "winning_trades": 0,
+            "losing_trades": 0,
+            "win_rate": 0,
+            "total_pnl": 0,
+            "average_win": 0,
+            "average_loss": 0,
+            "profit_factor": 0
+        }
+    
+    winning_trades = [t for t in closed_trades if t["result_amount"] > 0]
+    losing_trades = [t for t in closed_trades if t["result_amount"] < 0]
+    
+    total_pnl = sum(t["result_amount"] for t in closed_trades)
+    average_win = sum(t["result_amount"] for t in winning_trades) / len(winning_trades) if winning_trades else 0
+    average_loss = abs(sum(t["result_amount"] for t in losing_trades) / len(losing_trades)) if losing_trades else 0
+    
+    total_wins = sum(t["result_amount"] for t in winning_trades)
+    total_losses = abs(sum(t["result_amount"] for t in losing_trades))
+    profit_factor = total_wins / total_losses if total_losses > 0 else float('inf') if total_wins > 0 else 0
+    
+    return {
+        "total_trades": len(closed_trades),
+        "winning_trades": len(winning_trades),
+        "losing_trades": len(losing_trades),
+        "win_rate": (len(winning_trades) / len(closed_trades)) * 100,
+        "total_pnl": total_pnl,
+        "average_win": average_win,
+        "average_loss": average_loss,
+        "profit_factor": profit_factor
+    }
+
+# Dashboard route
+@api_router.get("/dashboard")
+async def get_dashboard(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get dashboard data"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get open trades
+    open_trades = await db.trades.find({"user_id": user.id, "status": "open"}).to_list(100)
+    
+    # Get recent trades (last 10)
+    recent_trades = await db.trades.find({"user_id": user.id}).sort("created_at", -1).limit(10).to_list(10)
+    
+    # Get statistics
+    stats_response = await get_trading_stats(request, session_token)
+    
+    return {
+        "open_trades": [Trade(**trade) for trade in open_trades],
+        "recent_trades": [Trade(**trade) for trade in recent_trades],
+        "statistics": stats_response
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
