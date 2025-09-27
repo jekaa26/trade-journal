@@ -112,7 +112,15 @@ class PositionSizeResult(BaseModel):
 async def get_user_from_session_token(session_token: str) -> Optional[User]:
     """Get user from session token stored in database"""
     session = await db.sessions.find_one({"session_token": session_token})
-    if not session or session["expires_at"] < datetime.now(timezone.utc):
+    if not session:
+        return None
+    
+    # Handle timezone-aware comparison
+    expires_at = session["expires_at"]
+    if isinstance(expires_at, datetime) and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    
+    if expires_at < datetime.now(timezone.utc):
         return None
     
     user_data = await db.users.find_one({"id": session["user_id"]})
