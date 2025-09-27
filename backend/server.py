@@ -374,7 +374,7 @@ async def get_trading_stats(request: Request, session_token: Optional[str] = Coo
     
     total_wins = sum(t["result_amount"] for t in winning_trades)
     total_losses = abs(sum(t["result_amount"] for t in losing_trades))
-    profit_factor = total_wins / total_losses if total_losses > 0 else float('inf') if total_wins > 0 else 0
+    profit_factor = total_wins / total_losses if total_losses > 0 else 999.99 if total_wins > 0 else 0
     
     return {
         "total_trades": len(closed_trades),
