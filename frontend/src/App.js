@@ -2140,6 +2140,18 @@ const Dashboard = () => {
           <PositionSizeCalculator />
         )}
         
+        {activeTab === 'strategies' && (
+          <StrategyManager />
+        )}
+        
+        {activeTab === 'ai-agent' && (
+          <AIAgent />
+        )}
+        
+        {activeTab === 'settings' && (
+          <SettingsPanel />
+        )}
+        
         {activeTab === 'ai-agent' && (
           <AIAgent />
         )}
