@@ -1755,60 +1755,94 @@ const AdvancedStatistics = ({ advancedStats }) => {
 
   return (
     <div className="space-y-8">
-      {/* Core KPIs Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        <div className="kpi-card stat-gradient-blue rounded-xl p-6 text-white text-center">
-          <div className="text-3xl mb-2">📊</div>
-          <h4 className="text-sm font-medium mb-1 opacity-90">סה"כ עסקאות</h4>
-          <p className="text-2xl font-bold">{basic_stats.total_trades}</p>
-          <div className="text-xs opacity-75 mt-1">
-            {basic_stats.open_trades} פתוחות • {basic_stats.closed_trades} סגורות
+      {/* Professional KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
+        {/* Total P&L Card */}
+        <div className={`group relative overflow-hidden rounded-2xl p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl ${
+          basic_stats.total_pnl >= 0 
+            ? 'bg-gradient-to-br from-emerald-500 via-green-600 to-emerald-700' 
+            : 'bg-gradient-to-br from-red-500 via-red-600 to-red-700'
+        }`}>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">
+                {basic_stats.total_pnl >= 0 ? '💰' : '💸'}
+              </div>
+              <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                basic_stats.total_pnl >= 0 ? 'bg-green-800/30' : 'bg-red-800/30'
+              }`}>
+                {basic_stats.total_pnl >= 0 ? '+' : ''}{((basic_stats.total_pnl / 50000) * 100).toFixed(1)}%
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Total P&L</h4>
+            <p className="text-3xl font-bold mb-1">₪{basic_stats.total_pnl?.toFixed(0)}</p>
+            <p className="text-xs opacity-75">Net Profit/Loss</p>
           </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
         </div>
-        
-        <div className="kpi-card stat-gradient-green rounded-xl p-6 text-white text-center">
-          <div className="text-3xl mb-2">🎯</div>
-          <h4 className="text-sm font-medium mb-1 opacity-90">אחוז הצלחה</h4>
-          <p className="text-2xl font-bold">{basic_stats.win_rate?.toFixed(1)}%</p>
-          <div className="text-xs opacity-75 mt-1">
-            {basic_stats.winning_trades}W • {basic_stats.losing_trades}L
+
+        {/* Win Rate Card */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">🎯</div>
+              <div className="px-3 py-1 rounded-full bg-blue-800/30 text-xs font-bold">
+                {basic_stats.winning_trades}W/{basic_stats.losing_trades}L
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Win Rate</h4>
+            <p className="text-3xl font-bold mb-1">{basic_stats.win_rate?.toFixed(1)}%</p>
+            <p className="text-xs opacity-75">Success Ratio</p>
           </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
         </div>
-        
-        <div className={`kpi-card rounded-xl p-6 text-white text-center ${basic_stats.total_pnl >= 0 ? 'stat-gradient-green' : 'stat-gradient-red'}`}>
-          <div className="text-3xl mb-2">{basic_stats.total_pnl >= 0 ? '💰' : '💸'}</div>
-          <h4 className="text-sm font-medium mb-1 opacity-90">P&L כולל</h4>
-          <p className="text-2xl font-bold">₪{basic_stats.total_pnl?.toFixed(0)}</p>
-          <div className="text-xs opacity-75 mt-1">
-            {((basic_stats.total_pnl / 10000) * 100).toFixed(1)}% ROI
+
+        {/* Total Trades Card */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-500 via-purple-600 to-purple-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">📊</div>
+              <div className="px-3 py-1 rounded-full bg-purple-800/30 text-xs font-bold">
+                {basic_stats.open_trades} Open
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Total Trades</h4>
+            <p className="text-3xl font-bold mb-1">{basic_stats.total_trades}</p>
+            <p className="text-xs opacity-75">All Positions</p>
           </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
         </div>
-        
-        <div className="kpi-card stat-gradient-purple rounded-xl p-6 text-white text-center">
-          <div className="text-3xl mb-2">⚖️</div>
-          <h4 className="text-sm font-medium mb-1 opacity-90">Profit Factor</h4>
-          <p className="text-2xl font-bold">{basic_stats.profit_factor?.toFixed(2)}</p>
-          <div className="text-xs opacity-75 mt-1">
-            Avg Win: ₪{basic_stats.average_win?.toFixed(0)}
+
+        {/* Avg Win/Loss Ratio */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-500 via-cyan-600 to-cyan-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">⚖️</div>
+              <div className="px-3 py-1 rounded-full bg-cyan-800/30 text-xs font-bold">
+                Ratio
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Avg W/L Ratio</h4>
+            <p className="text-3xl font-bold mb-1">{basic_stats.profit_factor?.toFixed(2)}</p>
+            <p className="text-xs opacity-75">Risk/Reward</p>
           </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
         </div>
-        
-        <div className="kpi-card stat-gradient-orange rounded-xl p-6 text-white text-center">
-          <div className="text-3xl mb-2">📉</div>
-          <h4 className="text-sm font-medium mb-1 opacity-90">Max Drawdown</h4>
-          <p className="text-2xl font-bold">₪{advanced_metrics.max_drawdown?.toFixed(0)}</p>
-          <div className="text-xs opacity-75 mt-1">
-            {advanced_metrics.max_drawdown_percent?.toFixed(1)}% of capital
+
+        {/* Max Drawdown Card */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">📉</div>
+              <div className="px-3 py-1 rounded-full bg-orange-800/30 text-xs font-bold">
+                -{advanced_metrics.max_drawdown_percent?.toFixed(1)}%
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Max Drawdown</h4>
+            <p className="text-3xl font-bold mb-1">₪{advanced_metrics.max_drawdown?.toFixed(0)}</p>
+            <p className="text-xs opacity-75">Peak to Valley</p>
           </div>
-        </div>
-        
-        <div className="kpi-card stat-gradient-indigo rounded-xl p-6 text-white text-center">
-          <div className="text-3xl mb-2">🎲</div>
-          <h4 className="text-sm font-medium mb-1 opacity-90">Avg Position</h4>
-          <p className="text-2xl font-bold">₪{advanced_metrics.average_position_size?.toFixed(0)}</p>
-          <div className="text-xs opacity-75 mt-1">
-            Risk per trade
-          </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
         </div>
       </div>
 
