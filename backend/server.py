@@ -549,6 +549,137 @@ async def get_trading_stats(request: Request, session_token: Optional[str] = Coo
         "profit_factor": profit_factor
     }
 
+# AI Analysis routes
+@api_router.post("/ai-analysis", response_model=AIAnalysisResult)
+async def get_ai_trade_analysis(analysis_request: AIAnalysisRequest, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get AI analysis for trades, portfolio, or watchlist"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        analysis_result = await get_ai_analysis(analysis_request)
+        return analysis_result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"AI analysis failed: {str(e)}")
+
+@api_router.post("/ai-portfolio-analysis", response_model=AIAnalysisResult)
+async def get_ai_portfolio_analysis(language: str = "hebrew", request: Request = None, session_token: Optional[str] = Cookie(None)):
+    """Get AI analysis for entire user portfolio"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        # Get user's trading data
+        trades = await db.trades.find({"user_id": user.id}).to_list(1000)
+        
+        # Get statistics
+        closed_trades = [t for t in trades if t.get("status") == "closed" and t.get("result_amount") is not None]
+        open_trades = [t for t in trades if t.get("status") == "open"]
+        
+        if not trades:
+            return AIAnalysisResult(
+                analysis_type="portfolio",
+                analysis_text="אין מספיק נתונים לניתוח תיק ההשקעות" if language == "hebrew" else "Insufficient data for portfolio analysis",
+                recommendations=[],
+                risk_assessment="Unknown",
+                confidence_score=0.0,
+                language=language
+            )
+
+        # Prepare portfolio data for AI
+        portfolio_data = {
+            "total_trades": len(trades),
+            "open_trades": len(open_trades),
+            "closed_trades": len(closed_trades),
+            "recent_trades": trades[-10:] if trades else [],
+            "top_assets": {},
+            "performance_summary": {}
+        }
+
+        # Calculate performance metrics
+        if closed_trades:
+            winning_trades = [t for t in closed_trades if t["result_amount"] > 0]
+            losing_trades = [t for t in closed_trades if t["result_amount"] < 0]
+            
+            total_pnl = sum(t["result_amount"] for t in closed_trades)
+            win_rate = (len(winning_trades) / len(closed_trades)) * 100 if closed_trades else 0
+            
+            portfolio_data["performance_summary"] = {
+                "total_pnl": total_pnl,
+                "win_rate": win_rate,
+                "winning_trades": len(winning_trades),
+                "losing_trades": len(losing_trades),
+                "average_win": sum(t["result_amount"] for t in winning_trades) / len(winning_trades) if winning_trades else 0,
+                "average_loss": sum(t["result_amount"] for t in losing_trades) / len(losing_trades) if losing_trades else 0
+            }
+
+        # Count assets
+        asset_counts = {}
+        for trade in trades:
+            asset = trade.get("asset", "Unknown")
+            asset_counts[asset] = asset_counts.get(asset, 0) + 1
+        portfolio_data["top_assets"] = dict(sorted(asset_counts.items(), key=lambda x: x[1], reverse=True)[:5])
+
+        analysis_request = AIAnalysisRequest(
+            analysis_type="portfolio",
+            data=portfolio_data,
+            language=language
+        )
+        
+        analysis_result = await get_ai_analysis(analysis_request)
+        return analysis_result
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Portfolio analysis failed: {str(e)}")
+
+@api_router.post("/ai-trade-analysis/{trade_id}", response_model=AIAnalysisResult)
+async def get_ai_individual_trade_analysis(trade_id: str, language: str = "hebrew", request: Request = None, session_token: Optional[str] = Cookie(None)):
+    """Get AI analysis for a specific trade"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        # Get the specific trade
+        trade = await db.trades.find_one({"id": trade_id, "user_id": user.id})
+        if not trade:
+            raise HTTPException(status_code=404, detail="Trade not found")
+        
+        # Prepare trade data for AI analysis
+        trade_data = {
+            "asset": trade.get("asset"),
+            "date": trade.get("date"),
+            "time": trade.get("time"),
+            "order_type": trade.get("order_type"),
+            "quantity": trade.get("quantity"),
+            "entry_price": trade.get("entry_price"),
+            "exit_price": trade.get("exit_price"),
+            "entry_reason": trade.get("entry_reason"),
+            "profit_target": trade.get("profit_target"),
+            "stop_loss": trade.get("stop_loss"),
+            "result_amount": trade.get("result_amount"),
+            "result_percent": trade.get("result_percent"),
+            "status": trade.get("status"),
+            "emotional_state": trade.get("emotional_state"),
+            "lessons_learned": trade.get("lessons_learned")
+        }
+
+        analysis_request = AIAnalysisRequest(
+            analysis_type="trade",
+            data=trade_data,
+            language=language
+        )
+        
+        analysis_result = await get_ai_analysis(analysis_request)
+        return analysis_result
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Trade analysis failed: {str(e)}")
+
 # Dashboard route
 @api_router.get("/dashboard")
 async def get_dashboard(request: Request, session_token: Optional[str] = Cookie(None)):
