@@ -1111,8 +1111,29 @@ const TradesList = ({ trades, onTradeUpdated }) => {
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {trade.date} {trade.time}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  {trade.asset}
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <div>
+                    <div className="font-medium text-gray-900">{trade.asset}</div>
+                    <div className="text-xs text-gray-500">{trade.product_type || 'stock'}</div>
+                    {trade.tags && trade.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {trade.tags.map((tag, index) => (
+                          <span key={index} className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-800">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {trade.strategy_name ? (
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800">
+                      {trade.strategy_name}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400 text-xs">ללא</span>
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   <span className={`px-2 py-1 rounded-full text-xs ${
@@ -1127,9 +1148,6 @@ const TradesList = ({ trades, onTradeUpdated }) => {
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   ₪{trade.entry_price.toFixed(2)}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {trade.exit_price ? `₪${trade.exit_price.toFixed(2)}` : '-'}
-                </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm">
                   {formatPnL(trade.result_amount, trade.result_percent)}
                 </td>
@@ -1141,14 +1159,26 @@ const TradesList = ({ trades, onTradeUpdated }) => {
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm">
-                  {trade.status === 'open' && (
-                    <button
-                      onClick={() => handleCloseTrade(trade)}
-                      className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs transition duration-200"
-                    >
-                      סגור עסקה
-                    </button>
-                  )}
+                  <div className="flex space-x-2">
+                    {trade.tradingview_url && (
+                      <a
+                        href={trade.tradingview_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-orange-500 hover:bg-orange-600 text-white px-2 py-1 rounded text-xs transition duration-200"
+                      >
+                        📈 TradingView
+                      </a>
+                    )}
+                    {trade.status === 'open' && (
+                      <button
+                        onClick={() => handleCloseTrade(trade)}
+                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs transition duration-200"
+                      >
+                        סגור עסקה
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
