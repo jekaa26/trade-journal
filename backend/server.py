@@ -916,6 +916,34 @@ async def delete_strategy(strategy_id: str, request: Request, session_token: Opt
     
     return {"success": True}
 
+# File upload routes
+@api_router.post("/upload-screenshot")
+async def upload_screenshot(request: Request, file: UploadFile = File(...), session_token: Optional[str] = Cookie(None)):
+    """Upload screenshot for trading analysis"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Validate file type
+    if not file.content_type or not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="File must be an image")
+    
+    # Generate unique filename
+    file_extension = file.filename.split('.')[-1] if '.' in file.filename else 'jpg'
+    unique_filename = f"{user.id}_{uuid.uuid4()}.{file_extension}"
+    file_path = UPLOADS_DIR / unique_filename
+    
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
+    
+    # Return file URL
+    file_url = f"/uploads/{unique_filename}"
+    return {"url": file_url, "filename": unique_filename}
+
 # Dashboard route
 @api_router.get("/dashboard")
 async def get_dashboard(request: Request, session_token: Optional[str] = Cookie(None)):
