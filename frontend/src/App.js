@@ -1963,6 +1963,7 @@ const AdvancedStatistics = ({ advancedStats }) => {
 // Main Dashboard Component
 const Dashboard = () => {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [trades, setTrades] = useState([]);
   const [stats, setStats] = useState({});
