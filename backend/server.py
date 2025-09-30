@@ -43,6 +43,20 @@ class UserSession(BaseModel):
     expires_at: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class Strategy(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    name: str
+    description: Optional[str] = None
+    color: str = "#3B82F6"  # Default blue color
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class StrategyCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    color: str = "#3B82F6"
+
 class Trade(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
@@ -55,6 +69,8 @@ class Trade(BaseModel):
     exit_price: Optional[float] = None
     commission: float = 0.0
     currency: str = "USD"  # Default to USD
+    strategy_id: Optional[str] = None  # Link to strategy
+    product_type: str = "stock"  # "stock", "option", "future", "forex"
     entry_reason: str  # Technical/Fundamental analysis
     profit_target: Optional[float] = None
     stop_loss: Optional[float] = None
@@ -68,7 +84,9 @@ class Trade(BaseModel):
     emotional_score: Optional[int] = None  # 1-10 scale
     emotional_state: Optional[str] = None  # "confident", "stressed", etc.
     lessons_learned: Optional[str] = None
-    screenshot_url: Optional[str] = None
+    screenshot_urls: List[str] = Field(default_factory=list)  # Multiple screenshots
+    tradingview_url: Optional[str] = None  # TradingView chart link
+    tags: List[str] = Field(default_factory=list)  # Custom tags
     status: str = "open"  # "open", "closed"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
