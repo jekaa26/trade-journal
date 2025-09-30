@@ -1950,20 +1950,33 @@ const Dashboard = () => {
   const closedTrades = trades.filter(trade => trade.status === 'closed');
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="rtl">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 trading-dashboard" dir="rtl">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="nav-modern border-b dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900">יומן מסחר מקצועי</h1>
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-lg">📊</span>
+                </div>
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                  יומן מסחר מקצועי
+                </h1>
+              </div>
             </div>
             
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600">שלום, {user?.name}</span>
+              <div className="text-right">
+                <p className="text-sm font-medium text-gray-900 dark:text-white">שלום, {user?.name}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">מוכן למסחר מקצועי</p>
+              </div>
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+              </div>
               <button
                 onClick={logout}
-                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200"
+                className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200 font-medium"
               >
                 התנתק
               </button>
@@ -1973,25 +1986,25 @@ const Dashboard = () => {
       </header>
 
       {/* Navigation */}
-      <nav className="bg-white shadow-sm">
+      <nav className="nav-modern border-b dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex space-x-8">
+          <div className="flex space-x-2 py-4 overflow-x-auto">
             {[
-              { id: 'dashboard', label: '📊 דשבורד' },
-              { id: 'add-trade', label: '➕ עסקה חדשה' },
-              { id: 'trades', label: '📈 עסקאות' },
-              { id: 'strategies', label: '🎯 אסטרטגיות' },
-              { id: 'ai-agent', label: '🤖 סוכן AI' },
-              { id: 'calculator', label: '🧮 מחשבון' },
-              { id: 'settings', label: '⚙️ הגדרות' }
+              { id: 'dashboard', label: '📊 דשבורד', color: 'from-blue-500 to-blue-600' },
+              { id: 'add-trade', label: '➕ עסקה חדשה', color: 'from-green-500 to-green-600' },
+              { id: 'trades', label: '📈 עסקאות', color: 'from-purple-500 to-purple-600' },
+              { id: 'strategies', label: '🎯 אסטרטגיות', color: 'from-indigo-500 to-indigo-600' },
+              { id: 'ai-agent', label: '🤖 סוכן AI', color: 'from-pink-500 to-pink-600' },
+              { id: 'calculator', label: '🧮 מחשבון', color: 'from-orange-500 to-orange-600' },
+              { id: 'settings', label: '⚙️ הגדרות', color: 'from-gray-500 to-gray-600' }
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-4 px-2 border-b-2 font-medium text-sm transition duration-200 ${
+                className={`nav-tab whitespace-nowrap ${
                   activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? `active bg-gradient-to-r ${tab.color}`
+                    : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
