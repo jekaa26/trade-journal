@@ -1977,12 +1977,13 @@ const Dashboard = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex space-x-8">
             {[
-              { id: 'dashboard', label: 'דשבורד' },
-              { id: 'add-trade', label: 'הוספת עסקה' },
-              { id: 'trades', label: 'עסקאות' },
-              { id: 'strategies', label: 'אסטרטגיות' },
+              { id: 'dashboard', label: '📊 דשבורד' },
+              { id: 'add-trade', label: '➕ עסקה חדשה' },
+              { id: 'trades', label: '📈 עסקאות' },
+              { id: 'strategies', label: '🎯 אסטרטגיות' },
               { id: 'ai-agent', label: '🤖 סוכן AI' },
-              { id: 'calculator', label: 'מחשבון פוזיציה' }
+              { id: 'calculator', label: '🧮 מחשבון' },
+              { id: 'settings', label: '⚙️ הגדרות' }
             ].map((tab) => (
               <button
                 key={tab.id}
