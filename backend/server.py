@@ -442,9 +442,9 @@ async def create_trade(trade_data: TradeCreate, request: Request, session_token:
     await db.trades.insert_one(trade.dict())
     return trade
 
-@api_router.get("/trades", response_model=List[Trade])
+@api_router.get("/trades")
 async def get_trades(request: Request, status: Optional[str] = None, session_token: Optional[str] = Cookie(None)):
-    """Get user's trades"""
+    """Get user's trades with strategy information"""
     user = await get_current_user(request, session_token)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -454,7 +454,19 @@ async def get_trades(request: Request, status: Optional[str] = None, session_tok
         query["status"] = status
     
     trades = await db.trades.find(query).sort("created_at", -1).to_list(1000)
-    return [Trade(**trade) for trade in trades]
+    
+    # Enrich trades with strategy information
+    enriched_trades = []
+    for trade in trades:
+        trade_dict = dict(trade)
+        if trade.get("strategy_id"):
+            strategy = await db.strategies.find_one({"id": trade["strategy_id"]})
+            if strategy:
+                trade_dict["strategy_name"] = strategy["name"]
+                trade_dict["strategy_color"] = strategy["color"]
+        enriched_trades.append(trade_dict)
+    
+    return enriched_trades
 
 @api_router.get("/trades/{trade_id}", response_model=Trade)
 async def get_trade(trade_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
