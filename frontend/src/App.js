@@ -274,6 +274,269 @@ const PositionSizeCalculator = () => {
     </div>
   );
 };
+// Settings Component - NEW ADVANCED FEATURE
+const SettingsPanel = () => {
+  const { theme, toggleTheme, settings, updateSettings } = useTheme();
+  const [apiKeys, setApiKeys] = useState({});
+  const [showApiForm, setShowApiForm] = useState(false);
+  const [apiProvider, setApiProvider] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchApiKeys();
+  }, []);
+
+  const fetchApiKeys = async () => {
+    try {
+      const response = await axios.get(`${API}/settings`, { withCredentials: true });
+      const providerKeys = Object.keys(response.data.api_keys || {});
+      const keyStatus = {};
+      providerKeys.forEach(provider => {
+        keyStatus[provider] = '****' + response.data.api_keys[provider].slice(-4);
+      });
+      setApiKeys(keyStatus);
+    } catch (error) {
+      console.error('Error fetching API keys:', error);
+    }
+  };
+
+  const handleApiKeySubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      await axios.post(`${API}/settings/api-key`, {
+        provider: apiProvider,
+        api_key: apiKey
+      }, { withCredentials: true });
+      
+      setShowApiForm(false);
+      setApiProvider('');
+      setApiKey('');
+      await fetchApiKeys();
+      alert('מפתח API נשמר בהצלחה');
+    } catch (error) {
+      console.error('Error saving API key:', error);
+      alert('שגיאה בשמירת מפתח API');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteApiKey = async (provider) => {
+    if (!confirm(`האם אתה בטוח שברצונך למחוק את מפתח ${provider}?`)) return;
+
+    try {
+      await axios.delete(`${API}/settings/api-key/${provider}`, { withCredentials: true });
+      await fetchApiKeys();
+      alert('מפתח API נמחק בהצלחה');
+    } catch (error) {
+      console.error('Error deleting API key:', error);
+      alert('שגיאה במחיקת מפתח API');
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="bg-gradient-to-l from-indigo-600 to-purple-600 dark:from-indigo-800 dark:to-purple-800 rounded-xl p-6 text-white text-right">
+        <h2 className="text-2xl font-bold mb-2">⚙️ הגדרות מערכת</h2>
+        <p className="text-indigo-100">נהל את ההעדפות והאינטגרציות שלך</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Theme Settings */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+          <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6 text-right">🎨 מראה ועיצוב</h3>
+          
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div className="text-right">
+                <h4 className="font-medium text-gray-900 dark:text-white">מצב תצוגה</h4>
+                <p className="text-sm text-gray-600 dark:text-gray-300">בחר בין מצב יום למצב לילה</p>
+              </div>
+              <button
+                onClick={toggleTheme}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  theme === 'dark' ? 'bg-blue-600' : 'bg-gray-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    theme === 'dark' ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4 mt-4">
+              <div className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                theme === 'light' 
+                  ? 'border-blue-500 bg-blue-50' 
+                  : 'border-gray-300 bg-gray-50'
+              }`} onClick={() => updateSettings({ theme: 'light' })}>
+                <div className="text-center">
+                  <div className="text-2xl mb-2">☀️</div>
+                  <p className="text-sm font-medium">מצב יום</p>
+                </div>
+              </div>
+              
+              <div className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                theme === 'dark' 
+                  ? 'border-blue-500 bg-blue-50' 
+                  : 'border-gray-300 bg-gray-50'
+              }`} onClick={() => updateSettings({ theme: 'dark' })}>
+                <div className="text-center">
+                  <div className="text-2xl mb-2">🌙</div>
+                  <p className="text-sm font-medium">מצב לילה</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* API Keys Management */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+          <div className="flex justify-between items-center mb-6">
+            <button
+              onClick={() => setShowApiForm(true)}
+              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200"
+            >
+              ➕ הוסף מפתח
+            </button>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white text-right">🔑 מפתחות API</h3>
+          </div>
+
+          <div className="space-y-3">
+            {Object.entries(apiKeys).length > 0 ? (
+              Object.entries(apiKeys).map(([provider, keyDisplay]) => (
+                <div key={provider} className="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                  <button
+                    onClick={() => deleteApiKey(provider)}
+                    className="text-red-600 hover:text-red-800 text-sm"
+                  >
+                    🗑️ מחק
+                  </button>
+                  <div className="text-right">
+                    <h4 className="font-medium text-gray-900 dark:text-white capitalize">{provider}</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 font-mono">{keyDisplay}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <div className="text-4xl mb-2">🔐</div>
+                <p>לא הוגדרו מפתחות API</p>
+              </div>
+            )}
+          </div>
+
+          {/* Provider Info */}
+          <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
+            <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-right">ספקים נתמכים</h4>
+            <div className="text-sm text-blue-800 dark:text-blue-200 space-y-1 text-right">
+              <p>• OpenAI (GPT-5, GPT-4o) - לניתוח AI מתקדם</p>
+              <p>• Anthropic (Claude) - לחוות דעת מקצועיות</p>
+              <p>• Custom - למפתחות מותאמים אישית</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* API Key Form Modal */}
+      {showApiForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 text-right">הוספת מפתח API</h3>
+            
+            <form onSubmit={handleApiKeySubmit} className="space-y-4">
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">ספק API</label>
+                <select
+                  value={apiProvider}
+                  onChange={(e) => setApiProvider(e.target.value)}
+                  required
+                  className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-right"
+                >
+                  <option value="">בחר ספק...</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="custom">מותאם אישית</option>
+                </select>
+              </div>
+              
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">מפתח API</label>
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  required
+                  className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-right"
+                  placeholder="sk-..."
+                />
+              </div>
+              
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white py-2 px-4 rounded-lg transition duration-200"
+                >
+                  {loading ? 'שומר...' : 'שמור'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowApiForm(false)}
+                  className="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg transition duration-200"
+                >
+                  ביטול
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Additional Settings */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6 text-right">🔧 הגדרות נוספות</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 text-right">מטבע ברירת מחדל</label>
+            <select
+              value={settings?.currency || 'USD'}
+              onChange={(e) => updateSettings({ currency: e.target.value })}
+              className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-right"
+            >
+              <option value="USD">דולר אמריקאי (USD)</option>
+              <option value="ILS">שקל ישראלי (ILS)</option>
+              <option value="EUR">יורו (EUR)</option>
+              <option value="GBP">פאונד בריטי (GBP)</option>
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 text-right">אזור זמן</label>
+            <select
+              value={settings?.timezone || 'UTC'}
+              onChange={(e) => updateSettings({ timezone: e.target.value })}
+              className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-right"
+            >
+              <option value="UTC">UTC</option>
+              <option value="Asia/Jerusalem">ישראל</option>
+              <option value="America/New_York">ניו יורק</option>
+              <option value="Europe/London">לונדון</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Strategy Management Component - NEW ADVANCED FEATURE
 const StrategyManager = () => {
   const [strategies, setStrategies] = useState([]);
