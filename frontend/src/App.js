@@ -221,6 +221,256 @@ const PositionSizeCalculator = () => {
     </div>
   );
 };
+// Strategy Management Component - NEW ADVANCED FEATURE
+const StrategyManager = () => {
+  const [strategies, setStrategies] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [editStrategy, setEditStrategy] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    color: '#3B82F6'
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchStrategies();
+  }, []);
+
+  const fetchStrategies = async () => {
+    try {
+      const response = await axios.get(`${API}/strategies`, { withCredentials: true });
+      setStrategies(response.data);
+    } catch (error) {
+      console.error('Error fetching strategies:', error);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      if (editStrategy) {
+        await axios.put(`${API}/strategies/${editStrategy.id}`, formData, { withCredentials: true });
+      } else {
+        await axios.post(`${API}/strategies`, formData, { withCredentials: true });
+      }
+      
+      setShowForm(false);
+      setEditStrategy(null);
+      setFormData({ name: '', description: '', color: '#3B82F6' });
+      await fetchStrategies();
+    } catch (error) {
+      console.error('Error saving strategy:', error);
+      alert('שגיאה בשמירת האסטרטגיה');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEdit = (strategy) => {
+    setEditStrategy(strategy);
+    setFormData({
+      name: strategy.name,
+      description: strategy.description || '',
+      color: strategy.color
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (strategyId) => {
+    if (!confirm('האם אתה בטוח שברצונך למחוק את האסטרטגיה?')) return;
+
+    try {
+      await axios.delete(`${API}/strategies/${strategyId}`, { withCredentials: true });
+      await fetchStrategies();
+    } catch (error) {
+      console.error('Error deleting strategy:', error);
+      alert('שגיאה במחיקת האסטרטגיה');
+    }
+  };
+
+  const predefinedStrategies = [
+    'פריצה טכנית', 'גאפ אפ/דאון', 'סיבוב מגמה', 'תמיכה והתנגדות', 
+    'ממוצעים נעים', 'RSI אוברבוט/אוברסולד', 'דוחות רבעוניים', 'חדשות חברה',
+    'מומנטום', 'מין ריברסל', 'פיבונאצ\'י רטרייסמנט', 'בריקאאוט'
+  ];
+
+  const quickAddStrategy = (strategyName) => {
+    setFormData({
+      name: strategyName,
+      description: `אסטרטגיית ${strategyName} - נוצרה אוטומטית`,
+      color: '#' + Math.floor(Math.random()*16777215).toString(16)
+    });
+    setShowForm(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-gradient-to-l from-purple-600 to-indigo-600 rounded-lg p-6 text-white text-right">
+        <h2 className="text-2xl font-bold mb-2">📊 ניהול אסטרטגיות מסחר</h2>
+        <p className="text-purple-100">נהל ומעקב אחר האסטרטגיות שלך למסחר מקצועי</p>
+      </div>
+
+      {/* Quick Add Predefined Strategies */}
+      <div className="bg-white rounded-lg shadow-lg p-6">
+        <h3 className="text-lg font-bold text-gray-900 mb-4 text-right">אסטרטגיות נפוצות</h3>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {predefinedStrategies.map((strategy) => (
+            <button
+              key={strategy}
+              onClick={() => quickAddStrategy(strategy)}
+              className="bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200 rounded-lg p-3 text-sm font-medium text-blue-800 transition duration-200 text-right"
+            >
+              + {strategy}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Add Strategy Button */}
+      <div className="flex justify-end">
+        <button
+          onClick={() => {
+            setEditStrategy(null);
+            setFormData({ name: '', description: '', color: '#3B82F6' });
+            setShowForm(true);
+          }}
+          className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 flex items-center space-x-2"
+        >
+          <span>➕</span>
+          <span>הוסף אסטרטגיה חדשה</span>
+        </button>
+      </div>
+
+      {/* Strategy Form Modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-bold text-gray-900 mb-4 text-right">
+              {editStrategy ? 'עריכת אסטרטגיה' : 'אסטרטגיה חדשה'}
+            </h3>
+            
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 mb-2">שם האסטרטגיה</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-right"
+                  placeholder="לדוגמה: פריצה טכנית"
+                  required
+                />
+              </div>
+              
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 mb-2">תיאור</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-right"
+                  rows={3}
+                  placeholder="תאר את האסטרטגיה..."
+                />
+              </div>
+              
+              <div className="text-right">
+                <label className="block text-sm font-medium text-gray-700 mb-2">צבע זיהוי</label>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="color"
+                    value={formData.color}
+                    onChange={(e) => setFormData({...formData, color: e.target.value})}
+                    className="w-12 h-12 border border-gray-300 rounded-lg cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={formData.color}
+                    onChange={(e) => setFormData({...formData, color: e.target.value})}
+                    className="flex-1 p-3 border border-gray-300 rounded-lg text-left"
+                    placeholder="#3B82F6"
+                  />
+                </div>
+              </div>
+              
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white py-2 px-4 rounded-lg transition duration-200"
+                >
+                  {loading ? 'שומר...' : (editStrategy ? 'עדכן' : 'שמור')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg transition duration-200"
+                >
+                  ביטול
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Strategies List */}
+      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h3 className="text-xl font-bold text-gray-900 text-right">האסטרטגיות שלי ({strategies.length})</h3>
+        </div>
+        
+        {strategies.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
+            {strategies.map((strategy) => (
+              <div key={strategy.id} className="border rounded-lg p-4 hover:shadow-md transition duration-200">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleEdit(strategy)}
+                      className="text-blue-600 hover:text-blue-800 text-sm"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      onClick={() => handleDelete(strategy.id)}
+                      className="text-red-600 hover:text-red-800 text-sm"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                  <div 
+                    className="w-4 h-4 rounded-full border-2 border-gray-300"
+                    style={{ backgroundColor: strategy.color }}
+                  ></div>
+                </div>
+                
+                <h4 className="font-bold text-gray-900 mb-2 text-right">{strategy.name}</h4>
+                {strategy.description && (
+                  <p className="text-sm text-gray-600 mb-3 text-right">{strategy.description}</p>
+                )}
+                
+                <div className="text-xs text-gray-400 text-right">
+                  נוצרה: {new Date(strategy.created_at).toLocaleDateString('he-IL')}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="px-6 py-8 text-center text-gray-500">
+            <div className="text-4xl mb-4">📈</div>
+            <p>עדיין לא הוספת אסטרטגיות</p>
+            <p className="text-sm">התחל בהוספת אסטרטגיות כדי לארגן את העסקאות שלך</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 // AI Agent Component - NEW ADVANCED FEATURE
 const AIAgent = () => {
   const [analysisType, setAnalysisType] = useState('portfolio');
