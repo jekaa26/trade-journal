@@ -1217,7 +1217,30 @@ const Dashboard = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'dashboard' && (
           <div>
-            <Statistics stats={stats} />
+            {advancedStats ? (
+              <AdvancedStatistics advancedStats={advancedStats} />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">סה"כ עסקאות</h4>
+                  <p className="text-3xl font-bold text-blue-600">{stats.total_trades}</p>
+                </div>
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">אחוז הצלחה</h4>
+                  <p className="text-3xl font-bold text-green-600">{stats.win_rate?.toFixed(1)}%</p>
+                </div>
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">רווח כולל</h4>
+                  <p className={`text-3xl font-bold ${stats.total_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    ₪{stats.total_pnl?.toFixed(2)}
+                  </p>
+                </div>
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">יחס רווח/הפסד</h4>
+                  <p className="text-3xl font-bold text-purple-600">{stats.profit_factor?.toFixed(2)}</p>
+                </div>
+              </div>
+            )}
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="bg-white rounded-lg shadow-lg p-6">
