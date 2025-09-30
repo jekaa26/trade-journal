@@ -122,6 +122,154 @@ class AIAnalysisResult(BaseModel):
     confidence_score: float
     language: str
 
+# AI Analysis helper functions
+async def get_ai_analysis(analysis_request: AIAnalysisRequest) -> AIAnalysisResult:
+    """Get AI analysis using GPT-5 for trading data"""
+    try:
+        # Initialize AI chat with Hebrew/English system message
+        system_message = """You are a professional trading advisor and market analyst. You provide expert analysis of trading portfolios, individual trades, and market insights.
+
+Key Guidelines:
+1. Analyze trading data objectively and professionally
+2. Provide actionable recommendations
+3. Assess risk levels honestly
+4. Use appropriate financial terminology
+5. Be specific and detailed in your analysis
+6. Focus on practical trading insights
+
+Response Format:
+- Provide main analysis in the requested language (Hebrew or English)
+- Give 3-5 specific recommendations
+- Assess risk level (Low/Medium/High)
+- Provide confidence score (0-1)"""
+
+        if analysis_request.language == "hebrew":
+            system_message += "\n\nIMPORTANT: Respond in Hebrew. Use professional trading terminology in Hebrew."
+        else:
+            system_message += "\n\nIMPORTANT: Respond in English."
+
+        # Get AI key from environment
+        ai_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not ai_key:
+            raise Exception("AI key not found in environment")
+
+        # Initialize LLM chat
+        chat = LlmChat(
+            api_key=ai_key,
+            session_id=f"ai_analysis_{uuid.uuid4()}",
+            system_message=system_message
+        ).with_model("openai", "gpt-5")
+
+        # Create analysis prompt based on type
+        if analysis_request.analysis_type == "portfolio":
+            prompt = f"""Analyze this trading portfolio data:
+
+Portfolio Data: {json.dumps(analysis_request.data, ensure_ascii=False, indent=2)}
+
+Please provide:
+1. Overall portfolio performance analysis
+2. Risk assessment of current positions
+3. Diversification analysis
+4. Recommendations for improvement
+5. Market timing assessment
+
+Language: {analysis_request.language}"""
+
+        elif analysis_request.analysis_type == "trade":
+            prompt = f"""Analyze this individual trade:
+
+Trade Data: {json.dumps(analysis_request.data, ensure_ascii=False, indent=2)}
+
+Please provide:
+1. Entry timing analysis
+2. Risk-reward assessment  
+3. Technical analysis insights
+4. Exit strategy recommendations
+5. Lessons learned from this trade
+
+Language: {analysis_request.language}"""
+
+        elif analysis_request.analysis_type == "stock_watchlist":
+            prompt = f"""Analyze this stock watchlist:
+
+Watchlist Data: {json.dumps(analysis_request.data, ensure_ascii=False, indent=2)}
+
+Please provide:
+1. Stock selection quality assessment
+2. Sector diversification analysis
+3. Entry timing recommendations
+4. Risk level evaluation
+5. Priority ranking suggestions
+
+Language: {analysis_request.language}"""
+
+        else:
+            prompt = f"""Analyze this trading data:
+
+Data: {json.dumps(analysis_request.data, ensure_ascii=False, indent=2)}
+
+Provide professional trading analysis and recommendations.
+
+Language: {analysis_request.language}"""
+
+        # Send message to AI
+        user_message = UserMessage(text=prompt)
+        response = await chat.send_message(user_message)
+
+        # Parse AI response (simplified - in production, you'd want more sophisticated parsing)
+        analysis_text = response.strip()
+        
+        # Extract recommendations (basic pattern matching)
+        recommendations = []
+        if analysis_request.language == "hebrew":
+            # Look for Hebrew recommendation patterns
+            import re
+            rec_patterns = re.findall(r'(?:המלצה|הצעה|כדאי|מומלץ)[^.]*\.', analysis_text)
+            recommendations = rec_patterns[:5] if rec_patterns else ["אין המלצות ספציפיות זמינות"]
+        else:
+            # Look for English recommendation patterns
+            import re
+            rec_patterns = re.findall(r'(?:recommend|suggest|should|consider)[^.]*\.', analysis_text, re.IGNORECASE)
+            recommendations = rec_patterns[:5] if rec_patterns else ["No specific recommendations available"]
+
+        # Simple risk assessment extraction
+        risk_assessment = "Medium"
+        if any(word in analysis_text.lower() for word in ['high risk', 'risky', 'dangerous', 'סיכון גבוה', 'מסוכן']):
+            risk_assessment = "High"
+        elif any(word in analysis_text.lower() for word in ['low risk', 'safe', 'conservative', 'סיכון נמוך', 'בטוח']):
+            risk_assessment = "Low"
+
+        # Calculate confidence score (simplified)
+        confidence_score = 0.8  # Default confidence
+        if len(analysis_text) > 500:
+            confidence_score = min(0.95, confidence_score + 0.1)
+        if len(recommendations) >= 3:
+            confidence_score = min(0.95, confidence_score + 0.05)
+
+        return AIAnalysisResult(
+            analysis_type=analysis_request.analysis_type,
+            analysis_text=analysis_text,
+            recommendations=recommendations,
+            risk_assessment=risk_assessment,
+            confidence_score=confidence_score,
+            language=analysis_request.language
+        )
+
+    except Exception as e:
+        # Return error analysis
+        error_text = f"Error in AI analysis: {str(e)}"
+        if analysis_request.language == "hebrew":
+            error_text = f"שגיאה בניתוח AI: {str(e)}"
+        
+        return AIAnalysisResult(
+            analysis_type=analysis_request.analysis_type,
+            analysis_text=error_text,
+            recommendations=[],
+            risk_assessment="Unknown",
+            confidence_score=0.0,
+            language=analysis_request.language
+        )
+
 # Authentication helper functions
 async def get_user_from_session_token(session_token: str) -> Optional[User]:
     """Get user from session token stored in database"""
