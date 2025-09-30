@@ -1713,48 +1713,94 @@ const Dashboard = () => {
               </div>
             )}
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="bg-white rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">עסקאות פתוחות</h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right flex items-center">
+                  <span className="ml-2">📊</span>
+                  עסקאות פתוחות ({openTrades.length})
+                </h3>
                 {openTrades.length > 0 ? (
                   <div className="space-y-3">
                     {openTrades.slice(0, 5).map((trade) => (
-                      <div key={trade.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                      <div key={trade.id} className="flex justify-between items-center p-4 bg-gradient-to-l from-yellow-50 to-orange-50 rounded-lg border-l-4 border-yellow-400">
                         <div className="text-right">
-                          <p className="font-semibold">{trade.asset}</p>
+                          <p className="font-semibold text-lg">{trade.asset}</p>
                           <p className="text-sm text-gray-600">{trade.quantity} יחידות • ₪{trade.entry_price}</p>
+                          {trade.strategy_name && (
+                            <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
+                              {trade.strategy_name}
+                            </span>
+                          )}
                         </div>
-                        <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs">
-                          {trade.order_type === 'buy' ? 'קנייה' : 'מכירה'}
-                        </span>
+                        <div className="text-left">
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            trade.order_type === 'buy' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          }`}>
+                            {trade.order_type === 'buy' ? '📈 קנייה' : '📉 מכירה'}
+                          </span>
+                          <div className="text-xs text-gray-500 mt-1">
+                            {trade.date}
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-center py-4">אין עסקאות פתוחות</p>
+                  <div className="text-center py-8">
+                    <div className="text-6xl mb-4">💤</div>
+                    <p className="text-gray-500">אין עסקאות פתוחות</p>
+                    <button
+                      onClick={() => setActiveTab('add-trade')}
+                      className="mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200"
+                    >
+                      הוסף עסקה חדשה
+                    </button>
+                  </div>
                 )}
               </div>
               
-              <div className="bg-white rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">עסקאות אחרונות</h3>
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right flex items-center">
+                  <span className="ml-2">📈</span>
+                  עסקאות אחרונות
+                </h3>
                 {closedTrades.length > 0 ? (
                   <div className="space-y-3">
                     {closedTrades.slice(0, 5).map((trade) => (
-                      <div key={trade.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                      <div key={trade.id} className={`flex justify-between items-center p-4 rounded-lg border-l-4 ${
+                        trade.result_amount >= 0 
+                          ? 'bg-gradient-to-l from-green-50 to-emerald-50 border-green-400' 
+                          : 'bg-gradient-to-l from-red-50 to-pink-50 border-red-400'
+                      }`}>
                         <div className="text-right">
-                          <p className="font-semibold">{trade.asset}</p>
+                          <p className="font-semibold text-lg">{trade.asset}</p>
                           <p className="text-sm text-gray-600">{trade.date}</p>
+                          {trade.strategy_name && (
+                            <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
+                              {trade.strategy_name}
+                            </span>
+                          )}
                         </div>
-                        <div className={`text-sm font-semibold ${
-                          trade.result_amount >= 0 ? 'text-green-600' : 'text-red-600'
-                        }`}>
-                          ₪{trade.result_amount?.toFixed(2)}
+                        <div className={`text-left`}>
+                          <div className={`text-lg font-bold ${
+                            trade.result_amount >= 0 ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            ₪{trade.result_amount?.toFixed(2)}
+                          </div>
+                          <div className={`text-sm ${
+                            trade.result_amount >= 0 ? 'text-green-500' : 'text-red-500'
+                          }`}>
+                            {trade.result_percent?.toFixed(1)}%
+                          </div>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-center py-4">אין עסקאות סגורות</p>
+                  <div className="text-center py-8">
+                    <div className="text-6xl mb-4">📭</div>
+                    <p className="text-gray-500">אין עסקאות סגורות</p>
+                  </div>
                 )}
               </div>
             </div>
