@@ -2175,14 +2175,23 @@ const LoadingScreen = () => {
 // Main App Component
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
 const AppContent = () => {
   const { user, loading } = useAuth();
+  const { fetchSettings } = useTheme();
+
+  useEffect(() => {
+    if (user) {
+      fetchSettings();
+    }
+  }, [user]);
 
   if (loading) {
     return <LoadingScreen />;
