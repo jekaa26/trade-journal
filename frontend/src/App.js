@@ -727,7 +727,8 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
     stop_loss: editTrade ? editTrade.stop_loss || '' : '',
     target_reasoning: editTrade ? editTrade.target_reasoning || '' : '',
     tradingview_url: editTrade ? editTrade.tradingview_url || '' : '',
-    tags: editTrade ? (editTrade.tags || []).join(', ') : ''
+    tags: editTrade ? (editTrade.tags || []).join(', ') : '',
+    screenshot_urls: editTrade ? editTrade.screenshot_urls || [] : []
   });
   
   const [strategies, setStrategies] = useState([]);
