@@ -1096,10 +1096,10 @@ const TradesList = ({ trades, onTradeUpdated }) => {
             <tr className="text-right">
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">תאריך</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">נכס</th>
+              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">אסטרטגיה</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">סוג</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">כמות</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">מחיר כניסה</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">מחיר יציאה</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">רווח/הפסד</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">סטטוס</th>
               <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">פעולות</th>
