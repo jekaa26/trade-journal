@@ -910,30 +910,188 @@ const TradesList = ({ trades, onTradeUpdated }) => {
   );
 };
 
-// Statistics Component
-const Statistics = ({ stats }) => {
+// Advanced Statistics Dashboard Component
+const AdvancedStatistics = ({ advancedStats }) => {
+  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+
+  if (!advancedStats) return <div>Loading statistics...</div>;
+
+  const { basic_stats, advanced_metrics, breakdowns } = advancedStats;
+
+  // Prepare data for charts
+  const monthlyPnlData = breakdowns.monthly_pnl || [];
+  
+  const assetData = Object.entries(breakdowns.by_asset || {}).map(([asset, data]) => ({
+    name: asset,
+    pnl: data.pnl,
+    trades: data.trades,
+    winRate: data.trades > 0 ? (data.wins / data.trades * 100) : 0
+  }));
+
+  const dayOfWeekData = Object.entries(breakdowns.by_day_of_week || {}).map(([day, data]) => {
+    const dayNames = ['ב', 'ג', 'ד', 'ה', 'ו', 'ש', 'א'];
+    return {
+      day: dayNames[parseInt(day)] || day,
+      pnl: data.pnl,
+      trades: data.trades
+    };
+  });
+
+  const hourlyData = Object.entries(breakdowns.by_hour || {})
+    .filter(([hour, data]) => data.trades > 0)
+    .map(([hour, data]) => ({
+      hour: `${hour}:00`,
+      pnl: data.pnl,
+      trades: data.trades
+    }));
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
-        <h4 className="text-lg font-semibold text-gray-900 mb-2">סה"כ עסקאות</h4>
-        <p className="text-3xl font-bold text-blue-600">{stats.total_trades}</p>
+    <div className="space-y-8">
+      {/* Core KPIs Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-4 text-white text-center shadow-lg">
+          <h4 className="text-sm font-medium mb-1">סה"כ עסקאות</h4>
+          <p className="text-2xl font-bold">{basic_stats.total_trades}</p>
+        </div>
+        
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-4 text-white text-center shadow-lg">
+          <h4 className="text-sm font-medium mb-1">אחוז הצלחה</h4>
+          <p className="text-2xl font-bold">{basic_stats.win_rate?.toFixed(1)}%</p>
+        </div>
+        
+        <div className={`bg-gradient-to-br ${basic_stats.total_pnl >= 0 ? 'from-emerald-500 to-emerald-600' : 'from-red-500 to-red-600'} rounded-xl p-4 text-white text-center shadow-lg`}>
+          <h4 className="text-sm font-medium mb-1">P&L כולל</h4>
+          <p className="text-2xl font-bold">₪{basic_stats.total_pnl?.toFixed(0)}</p>
+        </div>
+        
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-4 text-white text-center shadow-lg">
+          <h4 className="text-sm font-medium mb-1">Profit Factor</h4>
+          <p className="text-2xl font-bold">{basic_stats.profit_factor?.toFixed(2)}</p>
+        </div>
+        
+        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-4 text-white text-center shadow-lg">
+          <h4 className="text-sm font-medium mb-1">Drawdown מקסי</h4>
+          <p className="text-2xl font-bold">₪{advanced_metrics.max_drawdown?.toFixed(0)}</p>
+        </div>
+        
+        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-4 text-white text-center shadow-lg">
+          <h4 className="text-sm font-medium mb-1">פוזיציה ממוצעת</h4>
+          <p className="text-2xl font-bold">₪{advanced_metrics.average_position_size?.toFixed(0)}</p>
+        </div>
       </div>
-      
-      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
-        <h4 className="text-lg font-semibold text-gray-900 mb-2">אחוז הצלחה</h4>
-        <p className="text-3xl font-bold text-green-600">{stats.win_rate?.toFixed(1)}%</p>
+
+      {/* Advanced Metrics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">מטריקות מתקדמות</h4>
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-green-600 font-bold">₪{advanced_metrics.largest_win?.toFixed(2)}</span>
+              <span className="text-sm text-gray-600">רווח גדול ביותר</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-red-600 font-bold">₪{advanced_metrics.largest_loss?.toFixed(2)}</span>
+              <span className="text-sm text-gray-600">הפסד גדול ביותר</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-blue-600 font-bold">{advanced_metrics.consecutive_wins}</span>
+              <span className="text-sm text-gray-600">ניצחונות רצופים</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-orange-600 font-bold">{advanced_metrics.consecutive_losses}</span>
+              <span className="text-sm text-gray-600">הפסדים רצופים</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Monthly P&L Chart */}
+        <div className="bg-white rounded-xl shadow-lg p-6 col-span-1 md:col-span-2 lg:col-span-3">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים חודשיים</h4>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={monthlyPnlData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip formatter={(value) => [`₪${value.toFixed(2)}`, 'P&L']} />
+              <Line type="monotone" dataKey="pnl" stroke="#8884d8" strokeWidth={3} dot={{ r: 6 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </div>
-      
-      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
-        <h4 className="text-lg font-semibold text-gray-900 mb-2">רווח כולל</h4>
-        <p className={`text-3xl font-bold ${stats.total_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-          ₪{stats.total_pnl?.toFixed(2)}
-        </p>
-      </div>
-      
-      <div className="bg-white rounded-lg shadow-lg p-6 text-center">
-        <h4 className="text-lg font-semibold text-gray-900 mb-2">יחס רווח/הפסד</h4>
-        <p className="text-3xl font-bold text-purple-600">{stats.profit_factor?.toFixed(2)}</p>
+
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Assets Performance */}
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים לפי נכס</h4>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={assetData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip formatter={(value, name) => [
+                name === 'pnl' ? `₪${value.toFixed(2)}` : value,
+                name === 'pnl' ? 'P&L' : name === 'trades' ? 'עסקאות' : 'אחוז הצלחה'
+              ]} />
+              <Bar dataKey="pnl" fill="#8884d8" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Day of Week Performance */}
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים לפי יום בשבוע</h4>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={dayOfWeekData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="day" />
+              <YAxis />
+              <Tooltip formatter={(value, name) => [
+                name === 'pnl' ? `₪${value.toFixed(2)}` : value,
+                name === 'pnl' ? 'P&L' : 'עסקאות'
+              ]} />
+              <Bar dataKey="pnl" fill={dayOfWeekData.some(d => d.pnl < 0) ? "#ff7c7c" : "#82ca9d"} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Hourly Performance */}
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים לפי שעה</h4>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={hourlyData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="hour" />
+              <YAxis />
+              <Tooltip formatter={(value) => [`₪${value.toFixed(2)}`, 'P&L']} />
+              <Line type="monotone" dataKey="pnl" stroke="#ff7300" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Asset Distribution Pie Chart */}
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">התפלגות נכסים</h4>
+          <ResponsiveContainer width="100%" height={250}>
+            <PieChart>
+              <Pie
+                data={assetData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({name, percent}) => `${name} ${(percent * 100).toFixed(0)}%`}
+                outerRadius={80}
+                fill="#8884d8"
+                dataKey="trades"
+              >
+                {assetData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
       </div>
     </div>
   );
