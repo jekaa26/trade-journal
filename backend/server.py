@@ -837,6 +837,62 @@ async def get_ai_individual_trade_analysis(trade_id: str, language: str = "hebre
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Trade analysis failed: {str(e)}")
 
+# Strategy management routes
+@api_router.post("/strategies", response_model=Strategy)
+async def create_strategy(strategy_data: StrategyCreate, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Create a new trading strategy"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    strategy = Strategy(**strategy_data.dict(), user_id=user.id)
+    await db.strategies.insert_one(strategy.dict())
+    return strategy
+
+@api_router.get("/strategies", response_model=List[Strategy])
+async def get_strategies(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get user's trading strategies"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    strategies = await db.strategies.find({"user_id": user.id, "is_active": True}).to_list(100)
+    return [Strategy(**strategy) for strategy in strategies]
+
+@api_router.put("/strategies/{strategy_id}", response_model=Strategy)
+async def update_strategy(strategy_id: str, strategy_data: StrategyCreate, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Update existing strategy"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    strategy = await db.strategies.find_one({"id": strategy_id, "user_id": user.id})
+    if not strategy:
+        raise HTTPException(status_code=404, detail="Strategy not found")
+    
+    update_data = strategy_data.dict()
+    await db.strategies.update_one({"id": strategy_id}, {"$set": update_data})
+    
+    updated_strategy = await db.strategies.find_one({"id": strategy_id})
+    return Strategy(**updated_strategy)
+
+@api_router.delete("/strategies/{strategy_id}")
+async def delete_strategy(strategy_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Delete strategy (soft delete)"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    result = await db.strategies.update_one(
+        {"id": strategy_id, "user_id": user.id}, 
+        {"$set": {"is_active": False}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Strategy not found")
+    
+    return {"success": True}
+
 # Dashboard route
 @api_router.get("/dashboard")
 async def get_dashboard(request: Request, session_token: Optional[str] = Cookie(None)):
@@ -854,9 +910,13 @@ async def get_dashboard(request: Request, session_token: Optional[str] = Cookie(
     # Get statistics
     stats_response = await get_trading_stats(request, session_token)
     
+    # Get strategies for dashboard
+    strategies = await db.strategies.find({"user_id": user.id, "is_active": True}).to_list(50)
+    
     return {
         "open_trades": [Trade(**trade) for trade in open_trades],
         "recent_trades": [Trade(**trade) for trade in recent_trades],
+        "strategies": [Strategy(**strategy) for strategy in strategies],
         "statistics": stats_response
     }
 
