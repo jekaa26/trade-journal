@@ -848,7 +848,7 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
           </div>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="text-right">
             <label className="block text-sm font-medium text-gray-700 mb-2">סוג פקודה</label>
             <select
@@ -861,31 +861,86 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
               <option value="sell">מכירה</option>
             </select>
           </div>
-          
+
           <div className="text-right">
-            <label className="block text-sm font-medium text-gray-700 mb-2">מחיר כניסה (₪)</label>
-            <input
-              type="number"
-              name="entry_price"
-              value={formData.entry_price}
+            <label className="block text-sm font-medium text-gray-700 mb-2">סוג מוצר</label>
+            <select
+              name="product_type"
+              value={formData.product_type}
               onChange={handleChange}
-              required
-              step="0.01"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
-              placeholder="100.50"
-            />
+            >
+              <option value="stock">מניה</option>
+              <option value="option">אופציה</option>
+              <option value="future">פיוצ'ר</option>
+              <option value="forex">מט"ח</option>
+              <option value="crypto">קריפטו</option>
+              <option value="etf">ETF</option>
+            </select>
           </div>
           
           <div className="text-right">
-            <label className="block text-sm font-medium text-gray-700 mb-2">עמלה (₪)</label>
-            <input
-              type="number"
-              name="commission"
-              value={formData.commission}
+            <label className="block text-sm font-medium text-gray-700 mb-2">מחיר כניסה</label>
+            <div className="relative">
+              <input
+                type="number"
+                name="entry_price"
+                value={formData.entry_price}
+                onChange={handleChange}
+                required
+                step="0.01"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right pr-12"
+                placeholder="100.50"
+              />
+              <span className="absolute left-3 top-3 text-gray-500 text-sm">$</span>
+            </div>
+          </div>
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">עמלה</label>
+            <div className="relative">
+              <input
+                type="number"
+                name="commission"
+                value={formData.commission}
+                onChange={handleChange}
+                step="0.01"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right pr-12"
+                placeholder="5.00"
+              />
+              <span className="absolute left-3 top-3 text-gray-500 text-sm">$</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Strategy and Additional Fields */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">אסטרטגיה</label>
+            <select
+              name="strategy_id"
+              value={formData.strategy_id}
               onChange={handleChange}
-              step="0.01"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
-              placeholder="5.00"
+            >
+              <option value="">ללא אסטרטגיה</option>
+              {strategies.map((strategy) => (
+                <option key={strategy.id} value={strategy.id}>
+                  {strategy.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">תגיות (מופרדות בפסיק)</label>
+            <input
+              type="text"
+              name="tags"
+              value={formData.tags}
+              onChange={handleChange}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              placeholder="דיבידנד, צמיחה, טכני"
             />
           </div>
         </div>
