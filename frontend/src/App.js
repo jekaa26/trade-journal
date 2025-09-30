@@ -1549,6 +1549,10 @@ const Dashboard = () => {
           <TradesList trades={trades} onTradeUpdated={handleTradeUpdated} />
         )}
         
+        {activeTab === 'strategies' && (
+          <StrategyManager />
+        )}
+        
         {activeTab === 'calculator' && (
           <PositionSizeCalculator />
         )}
