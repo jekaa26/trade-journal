@@ -751,11 +751,17 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
     setLoading(true);
     
     try {
+      // Process tags
+      const processedData = {
+        ...formData,
+        tags: formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)
+      };
+      
       if (editTrade) {
-        await axios.put(`${API}/trades/${editTrade.id}`, formData, { withCredentials: true });
+        await axios.put(`${API}/trades/${editTrade.id}`, processedData, { withCredentials: true });
         onTradeUpdated();
       } else {
-        await axios.post(`${API}/trades`, formData, { withCredentials: true });
+        await axios.post(`${API}/trades`, processedData, { withCredentials: true });
         onTradeAdded();
         // Reset form
         setFormData({
@@ -766,10 +772,15 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
           order_type: 'buy',
           entry_price: '',
           commission: '0',
+          currency: 'USD',
+          strategy_id: '',
+          product_type: 'stock',
           entry_reason: '',
           profit_target: '',
           stop_loss: '',
-          target_reasoning: ''
+          target_reasoning: '',
+          tradingview_url: '',
+          tags: ''
         });
       }
     } catch (error) {
