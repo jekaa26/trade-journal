@@ -1444,6 +1444,7 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
 
 // Trades List Component
 const TradesList = ({ trades, onTradeUpdated }) => {
+  const { theme } = useTheme();
   const [selectedTrade, setSelectedTrade] = useState(null);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closeFormData, setCloseFormData] = useState({
