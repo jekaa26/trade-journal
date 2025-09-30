@@ -997,6 +997,18 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
             placeholder="יעד בהתבסס על פיבונאצ'י 61.8%..."
           />
         </div>
+
+        <div className="text-right">
+          <label className="block text-sm font-medium text-gray-700 mb-2">קישור TradingView</label>
+          <input
+            type="url"
+            name="tradingview_url"
+            value={formData.tradingview_url}
+            onChange={handleChange}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-left"
+            placeholder="https://www.tradingview.com/chart/..."
+          />
+        </div>
         
         <button
           type="submit"
