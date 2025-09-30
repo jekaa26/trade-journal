@@ -1495,27 +1495,39 @@ const TradesList = ({ trades, onTradeUpdated }) => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h3 className="text-xl font-bold text-gray-900 text-right">רשימת עסקאות</h3>
+    <div className="chart-container">
+      <div className="flex justify-between items-center mb-6">
+        <div className="flex items-center space-x-3">
+          <button className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200">
+            📤 ייצא נתונים
+          </button>
+          <button className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200">
+            🔍 סינון מתקדם
+          </button>
+        </div>
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white text-right flex items-center">
+          <span className="ml-2">📋</span>
+          רשימת עסקאות ({trades.length})
+        </h3>
       </div>
       
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr className="text-right">
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">תאריך</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">נכס</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">אסטרטגיה</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">סוג</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">כמות</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">מחיר כניסה</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">רווח/הפסד</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">סטטוס</th>
-              <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">פעולות</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+      <div className="pro-table overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="text-right">
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">📅 תאריך</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">🏢 נכס</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">🎯 אסטרטגיה</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">↕️ סוג</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">🔢 כמות</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">💲 כניסה</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">💰 P&L</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">📊 סטטוס</th>
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">⚡ פעולות</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
             {trades.map((trade) => (
               <tr key={trade.id} className="hover:bg-gray-50">
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
