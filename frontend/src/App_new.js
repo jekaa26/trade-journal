@@ -1710,3 +1710,18 @@ const TradesList = ({ trades, onTradeUpdated }) => {
 };
 
 // Professional Trading Dashboard Component
+
+// Professional Trading Dashboard Component
+const AdvancedStatistics = ({ advancedStats }) => {
+  const COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'];
+  
+  if (!advancedStats) {
+    return (
+      <div className="min-h-96 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-300">טוען נתוני דשבורד מתקדמים...</p>
+        </div>
+      </div>
+    );
+  }
