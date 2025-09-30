@@ -1444,8 +1444,9 @@ const Dashboard = () => {
               { id: 'dashboard', label: 'דשבורד' },
               { id: 'add-trade', label: 'הוספת עסקה' },
               { id: 'trades', label: 'עסקאות' },
-              { id: 'calculator', label: 'מחשבון פוזיציה' },
-              { id: 'ai-agent', label: '🤖 סוכן AI' }
+              { id: 'strategies', label: 'אסטרטגיות' },
+              { id: 'ai-agent', label: '🤖 סוכן AI' },
+              { id: 'calculator', label: 'מחשבון פוזיציה' }
             ].map((tab) => (
               <button
                 key={tab.id}
