@@ -1943,7 +1943,7 @@ const AdvancedStatistics = ({ advancedStats }) => {
             </h4>
           </div>
           <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={monthlyPnlData}>
+            <AreaChart data={monthlyPnlData}>
               <defs>
                 <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
@@ -1981,7 +1981,7 @@ const AdvancedStatistics = ({ advancedStats }) => {
                 dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
                 activeDot={{ r: 6, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
               />
-            </LineChart>
+            </AreaChart>
           </ResponsiveContainer>
         </div>
 
