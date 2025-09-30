@@ -2044,6 +2044,15 @@ const Dashboard = () => {
             </div>
             
             <div className="flex items-center space-x-4">
+              {/* Theme Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition duration-200"
+                title={theme === 'light' ? 'עבור למצב לילה' : 'עבור למצב יום'}
+              >
+                {theme === 'light' ? '🌙' : '☀️'}
+              </button>
+              
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900 dark:text-white">שלום, {user?.name}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">מוכן למסחר מקצועי</p>
