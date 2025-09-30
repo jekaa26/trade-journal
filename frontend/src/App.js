@@ -1925,76 +1925,152 @@ const AdvancedStatistics = ({ advancedStats }) => {
         </div>
       </div>
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Assets Performance */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים לפי נכס</h4>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={assetData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip formatter={(value, name) => [
-                name === 'pnl' ? `₪${value.toFixed(2)}` : value,
-                name === 'pnl' ? 'P&L' : name === 'trades' ? 'עסקאות' : 'אחוז הצלחה'
-              ]} />
-              <Bar dataKey="pnl" fill="#8884d8" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Day of Week Performance */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים לפי יום בשבוע</h4>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={dayOfWeekData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="day" />
-              <YAxis />
-              <Tooltip formatter={(value, name) => [
-                name === 'pnl' ? `₪${value.toFixed(2)}` : value,
-                name === 'pnl' ? 'P&L' : 'עסקאות'
-              ]} />
-              <Bar dataKey="pnl" fill={dayOfWeekData.some(d => d.pnl < 0) ? "#ff7c7c" : "#82ca9d"} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Hourly Performance */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים לפי שעה</h4>
-          <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={hourlyData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="hour" />
-              <YAxis />
-              <Tooltip formatter={(value) => [`₪${value.toFixed(2)}`, 'P&L']} />
-              <Line type="monotone" dataKey="pnl" stroke="#ff7300" strokeWidth={2} />
+      {/* Professional Charts Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+        {/* Cumulative P&L Chart */}
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6 col-span-full">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-3 h-3 bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full"></div>
+              <span className="text-sm text-slate-300">Cumulative P&L</span>
+              <div className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-medium">
+                Equity Curve
+              </div>
+            </div>
+            <h4 className="text-xl font-bold text-slate-100 text-right flex items-center">
+              <span className="ml-2">📈</span>
+              ביצועים מצטברים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={320}>
+            <LineChart data={monthlyPnlData}>
+              <defs>
+                <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.05}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+              />
+              <YAxis 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                tickFormatter={(value) => `$${value.toFixed(0)}`}
+              />
+              <Tooltip 
+                formatter={(value) => [`$${value.toFixed(2)}`, 'P&L']} 
+                contentStyle={{
+                  backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  borderRadius: '12px',
+                  color: '#f1f5f9'
+                }}
+              />
+              <Area 
+                type="monotone" 
+                dataKey="pnl" 
+                stroke="#10b981" 
+                strokeWidth={3}
+                fill="url(#pnlGradient)"
+                dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 6, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
+        {/* Win/Loss Daily Performance */}
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-gradient-to-r from-blue-400 to-purple-600 rounded-full"></div>
+              <span className="text-sm text-slate-300">Daily P&L</span>
+            </div>
+            <h4 className="text-lg font-bold text-slate-100 text-right flex items-center">
+              <span className="ml-2">📊</span>
+              ביצועים יומיים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={dayOfWeekData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis 
+                dataKey="day" 
+                axisLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+              />
+              <YAxis 
+                axisLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                tickFormatter={(value) => `$${value.toFixed(0)}`}
+              />
+              <Tooltip 
+                formatter={(value) => [`$${value.toFixed(2)}`, 'P&L']} 
+                contentStyle={{
+                  backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  borderRadius: '12px',
+                  color: '#f1f5f9'
+                }}
+              />
+              <Bar 
+                dataKey="pnl" 
+                radius={[4, 4, 0, 0]}
+                fill="url(#barGradient)"
+              />
+              <defs>
+                <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.6}/>
+                </linearGradient>
+              </defs>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
         {/* Asset Distribution Pie Chart */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">התפלגות נכסים</h4>
-          <ResponsiveContainer width="100%" height={250}>
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-gradient-to-r from-yellow-400 to-orange-600 rounded-full"></div>
+              <span className="text-sm text-slate-300">Assets</span>
+            </div>
+            <h4 className="text-lg font-bold text-slate-100 text-right flex items-center">
+              <span className="ml-2">🏢</span>
+              התפלגות נכסים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
             <PieChart>
               <Pie
-                data={assetData}
+                data={assetData.slice(0, 6)}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
                 label={({name, percent}) => `${name} ${(percent * 100).toFixed(0)}%`}
-                outerRadius={80}
+                outerRadius={90}
                 fill="#8884d8"
                 dataKey="trades"
               >
-                {assetData.map((entry, index) => (
+                {assetData.slice(0, 6).map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip 
+                formatter={(value, name) => [value, 'Trades']}
+                contentStyle={{
+                  backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  borderRadius: '12px',
+                  color: '#f1f5f9'
+                }}
+              />
             </PieChart>
           </ResponsiveContainer>
         </div>
