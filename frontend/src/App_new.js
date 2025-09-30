@@ -1725,3 +1725,720 @@ const AdvancedStatistics = ({ advancedStats }) => {
       </div>
     );
   }
+  }
+
+  const { basic_stats, advanced_metrics, breakdowns } = advancedStats;
+
+  // Prepare data for charts
+  const monthlyPnlData = breakdowns.monthly_pnl || [];
+  
+  const assetData = Object.entries(breakdowns.by_asset || {}).map(([asset, data]) => ({
+    name: asset,
+    pnl: data.pnl,
+    trades: data.trades,
+    winRate: data.trades > 0 ? (data.wins / data.trades * 100) : 0
+  }));
+
+  const dayOfWeekData = Object.entries(breakdowns.by_day_of_week || {}).map(([day, data]) => {
+    const dayNames = ['ב', 'ג', 'ד', 'ה', 'ו', 'ש', 'א'];
+    return {
+      day: dayNames[parseInt(day)] || day,
+      pnl: data.pnl,
+      trades: data.trades
+    };
+  });
+
+  const hourlyData = Object.entries(breakdowns.by_hour || {})
+    .filter(([hour, data]) => data.trades > 0)
+    .map(([hour, data]) => ({
+      hour: `${hour}:00`,
+      pnl: data.pnl,
+      trades: data.trades
+    }));
+
+  return (
+    <div className="space-y-8">
+      {/* Professional KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
+        {/* Total P&L Card */}
+        <div className={`group relative overflow-hidden rounded-2xl p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl ${
+          basic_stats.total_pnl >= 0 
+            ? 'bg-gradient-to-br from-emerald-500 via-green-600 to-emerald-700' 
+            : 'bg-gradient-to-br from-red-500 via-red-600 to-red-700'
+        }`}>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">
+                {basic_stats.total_pnl >= 0 ? '💰' : '💸'}
+              </div>
+              <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                basic_stats.total_pnl >= 0 ? 'bg-green-800/30' : 'bg-red-800/30'
+              }`}>
+                {basic_stats.total_pnl >= 0 ? '+' : ''}{((basic_stats.total_pnl / 50000) * 100).toFixed(1)}%
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Total P&L</h4>
+            <p className="text-3xl font-bold mb-1">₪{basic_stats.total_pnl?.toFixed(0)}</p>
+            <p className="text-xs opacity-75">Net Profit/Loss</p>
+          </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        {/* Win Rate Card */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">🎯</div>
+              <div className="px-3 py-1 rounded-full bg-blue-800/30 text-xs font-bold">
+                {basic_stats.winning_trades}W/{basic_stats.losing_trades}L
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Win Rate</h4>
+            <p className="text-3xl font-bold mb-1">{basic_stats.win_rate?.toFixed(1)}%</p>
+            <p className="text-xs opacity-75">Success Ratio</p>
+          </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        {/* Total Trades Card */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-500 via-purple-600 to-purple-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">📊</div>
+              <div className="px-3 py-1 rounded-full bg-purple-800/30 text-xs font-bold">
+                {basic_stats.open_trades} Open
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Total Trades</h4>
+            <p className="text-3xl font-bold mb-1">{basic_stats.total_trades}</p>
+            <p className="text-xs opacity-75">All Positions</p>
+          </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        {/* Avg Win/Loss Ratio */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-500 via-cyan-600 to-cyan-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">⚖️</div>
+              <div className="px-3 py-1 rounded-full bg-cyan-800/30 text-xs font-bold">
+                Ratio
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Avg W/L Ratio</h4>
+            <p className="text-3xl font-bold mb-1">{basic_stats.profit_factor?.toFixed(2)}</p>
+            <p className="text-xs opacity-75">Risk/Reward</p>
+          </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        {/* Max Drawdown Card */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 p-6 text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-3xl">📉</div>
+              <div className="px-3 py-1 rounded-full bg-orange-800/30 text-xs font-bold">
+                -{advanced_metrics.max_drawdown_percent?.toFixed(1)}%
+              </div>
+            </div>
+            <h4 className="text-sm font-medium mb-2 opacity-90">Max Drawdown</h4>
+            <p className="text-3xl font-bold mb-1">₪{advanced_metrics.max_drawdown?.toFixed(0)}</p>
+            <p className="text-xs opacity-75">Peak to Valley</p>
+          </div>
+          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+      </div>
+
+      {/* Advanced Metrics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">מטריקות מתקדמות</h4>
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-green-600 font-bold">₪{advanced_metrics.largest_win?.toFixed(2)}</span>
+              <span className="text-sm text-gray-600">רווח גדול ביותר</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-red-600 font-bold">₪{advanced_metrics.largest_loss?.toFixed(2)}</span>
+              <span className="text-sm text-gray-600">הפסד גדול ביותר</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-blue-600 font-bold">{advanced_metrics.consecutive_wins}</span>
+              <span className="text-sm text-gray-600">ניצחונות רצופים</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-orange-600 font-bold">{advanced_metrics.consecutive_losses}</span>
+              <span className="text-sm text-gray-600">הפסדים רצופים</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Monthly P&L Chart */}
+        <div className="chart-container col-span-1 md:col-span-2 lg:col-span-3">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
+              <span className="text-sm text-gray-600 dark:text-gray-300">Equity Curve</span>
+            </div>
+            <h4 className="text-lg font-semibold text-gray-800 dark:text-white text-right flex items-center">
+              <span className="ml-2">📈</span>
+              ביצועים חודשיים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={monthlyPnlData}>
+              <defs>
+                <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#667eea" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="#764ba2" stopOpacity={0.1}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#6b7280', fontSize: 12 }}
+              />
+              <YAxis 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#6b7280', fontSize: 12 }}
+                tickFormatter={(value) => `₪${value.toFixed(0)}`}
+              />
+              <Tooltip 
+                formatter={(value) => [`₪${value.toFixed(2)}`, 'P&L']} 
+                contentStyle={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                  border: 'none',
+                  borderRadius: '12px',
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
+                }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="pnl" 
+                stroke="url(#pnlGradient)" 
+                strokeWidth={3} 
+                dot={{ r: 4, fill: '#667eea', strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 6, fill: '#667eea' }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Professional Charts Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+        {/* Cumulative P&L Chart */}
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6 col-span-full">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-3 h-3 bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full"></div>
+              <span className="text-sm text-slate-300">Cumulative P&L</span>
+              <div className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-medium">
+                Equity Curve
+              </div>
+            </div>
+            <h4 className="text-xl font-bold text-slate-100 text-right flex items-center">
+              <span className="ml-2">📈</span>
+              ביצועים מצטברים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={320}>
+            <AreaChart data={monthlyPnlData}>
+              <defs>
+                <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.05}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+              />
+              <YAxis 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                tickFormatter={(value) => `$${value.toFixed(0)}`}
+              />
+              <Tooltip 
+                formatter={(value) => [`$${value.toFixed(2)}`, 'P&L']} 
+                contentStyle={{
+                  backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  borderRadius: '12px',
+                  color: '#f1f5f9'
+                }}
+              />
+              <Area 
+                type="monotone" 
+                dataKey="pnl" 
+                stroke="#10b981" 
+                strokeWidth={3}
+                fill="url(#pnlGradient)"
+                dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 6, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Win/Loss Daily Performance */}
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-gradient-to-r from-blue-400 to-purple-600 rounded-full"></div>
+              <span className="text-sm text-slate-300">Daily P&L</span>
+            </div>
+            <h4 className="text-lg font-bold text-slate-100 text-right flex items-center">
+              <span className="ml-2">📊</span>
+              ביצועים יומיים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={dayOfWeekData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis 
+                dataKey="day" 
+                axisLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+              />
+              <YAxis 
+                axisLine={false}
+                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                tickFormatter={(value) => `$${value.toFixed(0)}`}
+              />
+              <Tooltip 
+                formatter={(value) => [`$${value.toFixed(2)}`, 'P&L']} 
+                contentStyle={{
+                  backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  borderRadius: '12px',
+                  color: '#f1f5f9'
+                }}
+              />
+              <Bar 
+                dataKey="pnl" 
+                radius={[4, 4, 0, 0]}
+                fill="url(#barGradient)"
+              />
+              <defs>
+                <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.6}/>
+                </linearGradient>
+              </defs>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Asset Distribution Pie Chart */}
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-gradient-to-r from-yellow-400 to-orange-600 rounded-full"></div>
+              <span className="text-sm text-slate-300">Assets</span>
+            </div>
+            <h4 className="text-lg font-bold text-slate-100 text-right flex items-center">
+              <span className="ml-2">🏢</span>
+              התפלגות נכסים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <PieChart>
+              <Pie
+                data={assetData.slice(0, 6)}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({name, percent}) => `${name} ${(percent * 100).toFixed(0)}%`}
+                outerRadius={90}
+                fill="#8884d8"
+                dataKey="trades"
+              >
+                {assetData.slice(0, 6).map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip 
+                formatter={(value, name) => [value, 'Trades']}
+                contentStyle={{
+                  backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  borderRadius: '12px',
+                  color: '#f1f5f9'
+                }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main Dashboard Component
+const Dashboard = () => {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [trades, setTrades] = useState([]);
+  const [stats, setStats] = useState({});
+  const [advancedStats, setAdvancedStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchTrades = async () => {
+    try {
+      const response = await axios.get(`${API}/trades`, { withCredentials: true });
+      setTrades(response.data);
+    } catch (error) {
+      console.error('Error fetching trades:', error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await axios.get(`${API}/stats`, { withCredentials: true });
+      setStats(response.data);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  };
+
+  const fetchAdvancedStats = async () => {
+    try {
+      const response = await axios.get(`${API}/stats/advanced`, { withCredentials: true });
+      setAdvancedStats(response.data);
+    } catch (error) {
+      console.error('Error fetching advanced stats:', error);
+      // Fallback to basic stats if advanced stats fail
+      setAdvancedStats(null);
+    }
+  };
+
+  const fetchData = async () => {
+    setLoading(true);
+    await Promise.all([fetchTrades(), fetchStats(), fetchAdvancedStats()]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleTradeUpdated = () => {
+    fetchData();
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">טוען נתונים...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const openTrades = trades.filter(trade => trade.status === 'open');
+  const closedTrades = trades.filter(trade => trade.status === 'closed');
+
+  return (
+    <div className="min-h-screen bg-slate-900 trading-dashboard" dir="rtl" style={{background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)'}}>
+      {/* Header */}
+      <header className="nav-modern border-b dark:border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-lg">📊</span>
+                </div>
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                  יומן מסחר מקצועי
+                </h1>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              {/* Theme Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition duration-200"
+                title={theme === 'light' ? 'עבור למצב לילה' : 'עבור למצב יום'}
+              >
+                {theme === 'light' ? '🌙' : '☀️'}
+              </button>
+              
+              <div className="text-right">
+                <p className="text-sm font-medium text-gray-900 dark:text-white">שלום, {user?.name}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">מוכן למסחר מקצועי</p>
+              </div>
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+              </div>
+              <button
+                onClick={logout}
+                className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200 font-medium"
+              >
+                התנתק
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation */}
+      <nav className="nav-modern border-b dark:border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex space-x-2 py-4 overflow-x-auto">
+            {[
+              { id: 'dashboard', label: '📊 דשבורד', color: 'from-blue-500 to-blue-600' },
+              { id: 'add-trade', label: '➕ עסקה חדשה', color: 'from-green-500 to-green-600' },
+              { id: 'trades', label: '📈 עסקאות', color: 'from-purple-500 to-purple-600' },
+              { id: 'strategies', label: '🎯 אסטרטגיות', color: 'from-indigo-500 to-indigo-600' },
+              { id: 'ai-agent', label: '🤖 סוכן AI', color: 'from-pink-500 to-pink-600' },
+              { id: 'calculator', label: '🧮 מחשבון', color: 'from-orange-500 to-orange-600' },
+              { id: 'settings', label: '⚙️ הגדרות', color: 'from-gray-500 to-gray-600' }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`nav-tab whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? `active bg-gradient-to-r ${tab.color}`
+                    : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {activeTab === 'dashboard' && (
+          <div>
+            {advancedStats ? (
+              <AdvancedStatistics advancedStats={advancedStats} />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">סה"כ עסקאות</h4>
+                  <p className="text-3xl font-bold text-blue-600">{stats.total_trades}</p>
+                </div>
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">אחוז הצלחה</h4>
+                  <p className="text-3xl font-bold text-green-600">{stats.win_rate?.toFixed(1)}%</p>
+                </div>
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">רווח כולל</h4>
+                  <p className={`text-3xl font-bold ${stats.total_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    ₪{stats.total_pnl?.toFixed(2)}
+                  </p>
+                </div>
+                <div className="bg-white rounded-lg shadow-lg p-6 text-center">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">יחס רווח/הפסד</h4>
+                  <p className="text-3xl font-bold text-purple-600">{stats.profit_factor?.toFixed(2)}</p>
+                </div>
+              </div>
+            )}
+            
+            {/* Recent Trades Table */}
+            <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6 mt-8">
+              <div className="flex justify-between items-center mb-6">
+                <div className="flex items-center space-x-4">
+                  <button className="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition duration-200 flex items-center">
+                    <span className="mr-2">📤</span>
+                    Export Data
+                  </button>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span className="text-slate-300 text-sm">Live Updates</span>
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-slate-100 text-right flex items-center">
+                  <span className="ml-2">📋</span>
+                  עסקאות אחרונות ({trades.length})
+                </h3>
+              </div>
+              
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-700">
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Date</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Symbol</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Type</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Entry</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Exit</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">P&L</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">%</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {trades.slice(0, 8).map((trade, index) => (
+                      <tr key={trade.id} className="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                        <td className="py-4 px-4 text-slate-200 text-sm">
+                          {trade.date}
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="flex items-center">
+                            <div className="text-right">
+                              <div className="font-semibold text-slate-100">{trade.asset}</div>
+                              {trade.strategy_name && (
+                                <div className="text-xs text-purple-400">{trade.strategy_name}</div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            trade.order_type === 'buy' 
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
+                              : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                          }`}>
+                            {trade.order_type === 'buy' ? '📈 BUY' : '📉 SELL'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4 text-slate-200 font-mono text-sm">
+                          ${trade.entry_price?.toFixed(2)}
+                        </td>
+                        <td className="py-4 px-4 text-slate-200 font-mono text-sm">
+                          {trade.exit_price ? `$${trade.exit_price.toFixed(2)}` : '-'}
+                        </td>
+                        <td className="py-4 px-4">
+                          <span className={`font-bold ${
+                            trade.result_amount >= 0 ? 'text-emerald-400' : 'text-red-400'
+                          }`}>
+                            {trade.result_amount ? `${trade.result_amount >= 0 ? '+' : ''}$${trade.result_amount.toFixed(2)}` : '-'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4">
+                          <span className={`text-sm ${
+                            trade.result_percent >= 0 ? 'text-emerald-400' : 'text-red-400'
+                          }`}>
+                            {trade.result_percent ? `${trade.result_percent >= 0 ? '+' : ''}${trade.result_percent.toFixed(1)}%` : '-'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="flex items-center">
+                            <div className={`w-2 h-2 rounded-full mr-2 ${
+                              trade.status === 'open' ? 'bg-yellow-400' : 'bg-slate-500'
+                            }`}></div>
+                            <span className={`text-xs font-medium ${
+                              trade.status === 'open' ? 'text-yellow-400' : 'text-slate-400'
+                            }`}>
+                              {trade.status === 'open' ? 'OPEN' : 'CLOSED'}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              
+              {trades.length === 0 && (
+                <div className="text-center py-12">
+                  <div className="text-6xl mb-4">📊</div>
+                  <p className="text-slate-400 mb-2">No trades yet</p>
+                  <p className="text-slate-500 text-sm mb-4">Start by adding your first trade</p>
+                  <button
+                    onClick={() => setActiveTab('add-trade')}
+                    className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition duration-200"
+                  >
+                    Add First Trade
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        
+        {activeTab === 'add-trade' && (
+          <TradeForm onTradeAdded={handleTradeUpdated} />
+        )}
+        
+        {activeTab === 'trades' && (
+          <TradesList trades={trades} onTradeUpdated={handleTradeUpdated} />
+        )}
+        
+        {activeTab === 'strategies' && (
+          <StrategyManager />
+        )}
+        
+        {activeTab === 'calculator' && (
+          <PositionSizeCalculator />
+        )}
+        
+        {activeTab === 'strategies' && (
+          <StrategyManager />
+        )}
+        
+        {activeTab === 'ai-agent' && (
+          <AIAgent />
+        )}
+        
+        {activeTab === 'settings' && (
+          <SettingsPanel />
+        )}
+        
+        {activeTab === 'ai-agent' && (
+          <AIAgent />
+        )}
+      </main>
+    </div>
+  );
+};
+
+// Loading Component
+const LoadingScreen = () => {
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-gray-600">טוען...</p>
+      </div>
+    </div>
+  );
+};
+
+// Main App Component
+function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+const AppContent = () => {
+  const { user, loading } = useAuth();
+  const { fetchSettings } = useTheme();
+
+  useEffect(() => {
+    if (user) {
+      fetchSettings();
+    }
+  }, [user]);
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  return user ? <Dashboard /> : <LoginPage />;
+};
+
+export default App;
