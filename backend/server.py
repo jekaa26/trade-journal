@@ -502,54 +502,191 @@ async def delete_trade(trade_id: str, request: Request, session_token: Optional[
     
     return {"success": True}
 
-# Statistics routes
-@api_router.get("/stats")
-async def get_trading_stats(request: Request, session_token: Optional[str] = Cookie(None)):
-    """Get trading statistics"""
+# Advanced Statistics routes
+@api_router.get("/stats/advanced")
+async def get_advanced_trading_stats(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get advanced trading statistics with comprehensive metrics"""
     user = await get_current_user(request, session_token)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
     
-    # Get all closed trades
-    closed_trades = await db.trades.find({
-        "user_id": user.id,
-        "status": "closed",
-        "result_amount": {"$exists": True}
-    }).to_list(1000)
+    # Get all trades
+    all_trades = await db.trades.find({"user_id": user.id}).to_list(1000)
+    closed_trades = [t for t in all_trades if t.get("status") == "closed" and t.get("result_amount") is not None]
+    open_trades = [t for t in all_trades if t.get("status") == "open"]
     
     if not closed_trades:
         return {
-            "total_trades": 0,
-            "winning_trades": 0,
-            "losing_trades": 0,
-            "win_rate": 0,
-            "total_pnl": 0,
-            "average_win": 0,
-            "average_loss": 0,
-            "profit_factor": 0
+            "basic_stats": {
+                "total_trades": len(all_trades),
+                "closed_trades": 0,
+                "open_trades": len(open_trades),
+                "win_rate": 0,
+                "total_pnl": 0,
+                "profit_factor": 0
+            },
+            "advanced_metrics": {
+                "max_drawdown": 0,
+                "sharpe_ratio": 0,
+                "average_position_size": 0,
+                "largest_win": 0,
+                "largest_loss": 0,
+                "consecutive_wins": 0,
+                "consecutive_losses": 0,
+                "avg_trade_duration": 0
+            },
+            "breakdowns": {
+                "by_asset": {},
+                "by_day_of_week": {},
+                "by_hour": {},
+                "by_month": {},
+                "monthly_pnl": []
+            }
         }
     
+    # Basic calculations
     winning_trades = [t for t in closed_trades if t["result_amount"] > 0]
     losing_trades = [t for t in closed_trades if t["result_amount"] < 0]
     
     total_pnl = sum(t["result_amount"] for t in closed_trades)
-    average_win = sum(t["result_amount"] for t in winning_trades) / len(winning_trades) if winning_trades else 0
-    average_loss = abs(sum(t["result_amount"] for t in losing_trades) / len(losing_trades)) if losing_trades else 0
+    win_rate = (len(winning_trades) / len(closed_trades)) * 100
     
     total_wins = sum(t["result_amount"] for t in winning_trades)
     total_losses = abs(sum(t["result_amount"] for t in losing_trades))
     profit_factor = total_wins / total_losses if total_losses > 0 else 999.99 if total_wins > 0 else 0
     
+    # Advanced metrics calculations
+    # Max Drawdown calculation
+    cumulative_pnl = []
+    running_total = 0
+    for trade in sorted(closed_trades, key=lambda x: x.get("created_at", datetime.now(timezone.utc))):
+        running_total += trade["result_amount"]
+        cumulative_pnl.append(running_total)
+    
+    max_drawdown = 0
+    if cumulative_pnl:
+        peak = cumulative_pnl[0]
+        for value in cumulative_pnl:
+            if value > peak:
+                peak = value
+            drawdown = peak - value
+            if drawdown > max_drawdown:
+                max_drawdown = drawdown
+    
+    # Position size analysis
+    position_sizes = []
+    for trade in closed_trades:
+        position_value = trade.get("quantity", 0) * trade.get("entry_price", 0)
+        position_sizes.append(position_value)
+    
+    avg_position_size = sum(position_sizes) / len(position_sizes) if position_sizes else 0
+    
+    # Largest win/loss
+    largest_win = max([t["result_amount"] for t in winning_trades]) if winning_trades else 0
+    largest_loss = min([t["result_amount"] for t in losing_trades]) if losing_trades else 0
+    
+    # Consecutive wins/losses
+    consecutive_wins = 0
+    consecutive_losses = 0
+    max_consecutive_wins = 0
+    max_consecutive_losses = 0
+    
+    for trade in sorted(closed_trades, key=lambda x: x.get("created_at", datetime.now(timezone.utc))):
+        if trade["result_amount"] > 0:
+            consecutive_wins += 1
+            consecutive_losses = 0
+            max_consecutive_wins = max(max_consecutive_wins, consecutive_wins)
+        else:
+            consecutive_losses += 1
+            consecutive_wins = 0
+            max_consecutive_losses = max(max_consecutive_losses, consecutive_losses)
+    
+    # Breakdowns
+    # By Asset
+    asset_breakdown = {}
+    for trade in closed_trades:
+        asset = trade.get("asset", "Unknown")
+        if asset not in asset_breakdown:
+            asset_breakdown[asset] = {"trades": 0, "pnl": 0, "wins": 0}
+        asset_breakdown[asset]["trades"] += 1
+        asset_breakdown[asset]["pnl"] += trade["result_amount"]
+        if trade["result_amount"] > 0:
+            asset_breakdown[asset]["wins"] += 1
+    
+    # By Day of Week
+    day_breakdown = {i: {"trades": 0, "pnl": 0} for i in range(7)}  # 0=Monday
+    for trade in closed_trades:
+        try:
+            trade_date = datetime.fromisoformat(trade.get("date", "2024-01-01"))
+            day_of_week = trade_date.weekday()
+            day_breakdown[day_of_week]["trades"] += 1
+            day_breakdown[day_of_week]["pnl"] += trade["result_amount"]
+        except:
+            pass
+    
+    # By Hour (if time data available)
+    hour_breakdown = {i: {"trades": 0, "pnl": 0} for i in range(24)}
+    for trade in closed_trades:
+        try:
+            time_str = trade.get("time", "10:00")
+            hour = int(time_str.split(":")[0])
+            hour_breakdown[hour]["trades"] += 1
+            hour_breakdown[hour]["pnl"] += trade["result_amount"]
+        except:
+            pass
+    
+    # Monthly P&L
+    monthly_pnl = {}
+    for trade in closed_trades:
+        try:
+            trade_date = datetime.fromisoformat(trade.get("date", "2024-01-01"))
+            month_key = f"{trade_date.year}-{trade_date.month:02d}"
+            if month_key not in monthly_pnl:
+                monthly_pnl[month_key] = 0
+            monthly_pnl[month_key] += trade["result_amount"]
+        except:
+            pass
+    
+    monthly_pnl_list = [{"month": k, "pnl": v} for k, v in sorted(monthly_pnl.items())]
+    
     return {
-        "total_trades": len(closed_trades),
-        "winning_trades": len(winning_trades),
-        "losing_trades": len(losing_trades),
-        "win_rate": (len(winning_trades) / len(closed_trades)) * 100,
-        "total_pnl": total_pnl,
-        "average_win": average_win,
-        "average_loss": average_loss,
-        "profit_factor": profit_factor
+        "basic_stats": {
+            "total_trades": len(all_trades),
+            "closed_trades": len(closed_trades),
+            "open_trades": len(open_trades),
+            "winning_trades": len(winning_trades),
+            "losing_trades": len(losing_trades),
+            "win_rate": win_rate,
+            "total_pnl": total_pnl,
+            "average_win": sum(t["result_amount"] for t in winning_trades) / len(winning_trades) if winning_trades else 0,
+            "average_loss": abs(sum(t["result_amount"] for t in losing_trades) / len(losing_trades)) if losing_trades else 0,
+            "profit_factor": profit_factor
+        },
+        "advanced_metrics": {
+            "max_drawdown": max_drawdown,
+            "max_drawdown_percent": (max_drawdown / abs(total_pnl)) * 100 if total_pnl != 0 else 0,
+            "average_position_size": avg_position_size,
+            "largest_win": largest_win,
+            "largest_loss": abs(largest_loss),
+            "consecutive_wins": max_consecutive_wins,
+            "consecutive_losses": max_consecutive_losses,
+            "risk_reward_ratio": abs(largest_win / largest_loss) if largest_loss != 0 else 0,
+            "expectancy": (win_rate/100 * sum(t["result_amount"] for t in winning_trades)/len(winning_trades) if winning_trades else 0) - ((100-win_rate)/100 * abs(sum(t["result_amount"] for t in losing_trades)/len(losing_trades)) if losing_trades else 0)
+        },
+        "breakdowns": {
+            "by_asset": asset_breakdown,
+            "by_day_of_week": day_breakdown,
+            "by_hour": hour_breakdown,
+            "monthly_pnl": monthly_pnl_list
+        }
     }
+
+# Legacy stats endpoint for backward compatibility
+@api_router.get("/stats")
+async def get_trading_stats(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get basic trading statistics (legacy endpoint)"""
+    advanced_stats = await get_advanced_trading_stats(request, session_token)
+    return advanced_stats["basic_stats"]
 
 # AI Analysis routes
 @api_router.post("/ai-analysis", response_model=AIAnalysisResult)
