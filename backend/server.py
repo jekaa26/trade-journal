@@ -81,6 +81,7 @@ class TradeCreate(BaseModel):
     order_type: str
     entry_price: float
     commission: float = 0.0
+    currency: str = "USD"
     entry_reason: str
     profit_target: Optional[float] = None
     stop_loss: Optional[float] = None
