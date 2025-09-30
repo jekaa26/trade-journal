@@ -109,6 +109,19 @@ class PositionSizeResult(BaseModel):
     max_loss: float
     calculation_details: str
 
+class AIAnalysisRequest(BaseModel):
+    analysis_type: str  # "portfolio", "trade", "stock_watchlist"
+    data: dict  # The data to analyze (trade details, portfolio summary, etc.)
+    language: str = "hebrew"  # "hebrew" or "english"
+    
+class AIAnalysisResult(BaseModel):
+    analysis_type: str
+    analysis_text: str
+    recommendations: List[str]
+    risk_assessment: str
+    confidence_score: float
+    language: str
+
 # Authentication helper functions
 async def get_user_from_session_token(session_token: str) -> Optional[User]:
     """Get user from session token stored in database"""
