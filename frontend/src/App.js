@@ -6,6 +6,59 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Theme Context
+const ThemeContext = createContext();
+
+const ThemeProvider = ({ children }) => {
+  const [theme, setTheme] = useState('light');
+  const [settings, setSettings] = useState(null);
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    updateSettings({ theme: newTheme });
+  };
+
+  const updateSettings = async (newSettings) => {
+    try {
+      const response = await axios.put(`${API}/settings`, newSettings, { withCredentials: true });
+      setSettings(response.data);
+      if (newSettings.theme) {
+        setTheme(newSettings.theme);
+        // Apply theme to document
+        document.documentElement.classList.toggle('dark', newSettings.theme === 'dark');
+      }
+    } catch (error) {
+      console.error('Error updating settings:', error);
+    }
+  };
+
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/settings`, { withCredentials: true });
+      setSettings(response.data);
+      setTheme(response.data.theme);
+      document.documentElement.classList.toggle('dark', response.data.theme === 'dark');
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+    }
+  };
+
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme, settings, updateSettings, fetchSettings }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+};
+
+const useTheme = () => {
+  const context = useContext(ThemeContext);
+  if (!context) {
+    throw new Error('useTheme must be used within ThemeProvider');
+  }
+  return context;
+};
+
 // Auth Context
 const AuthContext = createContext();
 
