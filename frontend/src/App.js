@@ -1107,6 +1107,10 @@ const Dashboard = () => {
         {activeTab === 'calculator' && (
           <PositionSizeCalculator />
         )}
+        
+        {activeTab === 'ai-agent' && (
+          <AIAgent />
+        )}
       </main>
     </div>
   );
