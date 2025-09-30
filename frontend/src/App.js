@@ -220,6 +220,243 @@ const PositionSizeCalculator = () => {
     </div>
   );
 };
+// AI Agent Component - NEW ADVANCED FEATURE
+const AIAgent = () => {
+  const [analysisType, setAnalysisType] = useState('portfolio');
+  const [language, setLanguage] = useState('hebrew');
+  const [loading, setLoading] = useState(false);
+  const [analysis, setAnalysis] = useState(null);
+  const [selectedTrade, setSelectedTrade] = useState('');
+  const [trades, setTrades] = useState([]);
+
+  useEffect(() => {
+    fetchTrades();
+  }, []);
+
+  const fetchTrades = async () => {
+    try {
+      const response = await axios.get(`${API}/trades`, { withCredentials: true });
+      setTrades(response.data);
+    } catch (error) {
+      console.error('Error fetching trades:', error);
+    }
+  };
+
+  const runAIAnalysis = async () => {
+    if (!analysisType) return;
+    
+    setLoading(true);
+    setAnalysis(null);
+    
+    try {
+      let response;
+      
+      if (analysisType === 'portfolio') {
+        response = await axios.post(`${API}/ai-portfolio-analysis?language=${language}`, {}, { withCredentials: true });
+      } else if (analysisType === 'trade' && selectedTrade) {
+        response = await axios.post(`${API}/ai-trade-analysis/${selectedTrade}?language=${language}`, {}, { withCredentials: true });
+      } else {
+        alert(language === 'hebrew' ? 'אנא בחר עסקה לניתוח' : 'Please select a trade for analysis');
+        setLoading(false);
+        return;
+      }
+      
+      setAnalysis(response.data);
+    } catch (error) {
+      console.error('AI Analysis error:', error);
+      alert(language === 'hebrew' ? 'שגיאה בניתוח AI' : 'AI Analysis error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getRiskColor = (risk) => {
+    switch (risk) {
+      case 'High': return 'text-red-600';
+      case 'Medium': return 'text-yellow-600';
+      case 'Low': return 'text-green-600';
+      default: return 'text-gray-600';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-gradient-to-l from-blue-600 to-purple-600 rounded-lg p-6 text-white text-right">
+        <h2 className="text-2xl font-bold mb-2">🤖 סוכן AI מתקדם</h2>
+        <p className="text-blue-100">ניתוח חכם ומקצועי לתיק המסחר שלך עם GPT-5</p>
+      </div>
+
+      {/* Analysis Controls */}
+      <div className="bg-white rounded-lg shadow-lg p-6">
+        <h3 className="text-xl font-bold text-gray-900 mb-4 text-right">הגדרות ניתוח</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">סוג ניתוח</label>
+            <select
+              value={analysisType}
+              onChange={(e) => setAnalysisType(e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            >
+              <option value="portfolio">ניתוח תיק כולל</option>
+              <option value="trade">ניתוח עסקה בודדת</option>
+            </select>
+          </div>
+          
+          {analysisType === 'trade' && (
+            <div className="text-right">
+              <label className="block text-sm font-medium text-gray-700 mb-2">בחר עסקה</label>
+              <select
+                value={selectedTrade}
+                onChange={(e) => setSelectedTrade(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+              >
+                <option value="">בחר עסקה...</option>
+                {trades.map((trade) => (
+                  <option key={trade.id} value={trade.id}>
+                    {trade.asset} - {trade.date} ({trade.status === 'open' ? 'פתוחה' : 'סגורה'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          
+          <div className="text-right">
+            <label className="block text-sm font-medium text-gray-700 mb-2">שפת ניתוח</label>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
+            >
+              <option value="hebrew">עברית</option>
+              <option value="english">English</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          onClick={runAIAnalysis}
+          disabled={loading || (analysisType === 'trade' && !selectedTrade)}
+          className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 disabled:bg-gray-400 text-white font-bold py-4 px-6 rounded-lg transition duration-200 flex items-center justify-center space-x-2"
+        >
+          {loading ? (
+            <>
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              <span>מנתח...</span>
+            </>
+          ) : (
+            <>
+              <span>🧠</span>
+              <span>הפעל ניתוח AI מתקדם</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Analysis Results */}
+      {analysis && (
+        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+          {/* Analysis Header */}
+          <div className="bg-gradient-to-r from-green-500 to-blue-500 p-4 text-white">
+            <div className="flex justify-between items-center">
+              <div className="text-right">
+                <h3 className="text-lg font-bold">תוצאות ניתוח AI</h3>
+                <p className="text-green-100">
+                  {analysisType === 'portfolio' ? 'ניתוח תיק השקעות' : 'ניתוח עסקה בודדת'} • {language === 'hebrew' ? 'עברית' : 'English'}
+                </p>
+              </div>
+              <div className="text-left">
+                <div className={`px-3 py-1 rounded-full text-sm font-bold ${getRiskColor(analysis.risk_assessment)} bg-white`}>
+                  {analysis.risk_assessment} Risk
+                </div>
+                <p className="text-sm text-green-100 mt-1">
+                  רמת ביטחון: {(analysis.confidence_score * 100).toFixed(1)}%
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Analysis */}
+          <div className="p-6">
+            <div className="mb-6">
+              <h4 className="text-lg font-bold text-gray-900 mb-3 text-right">ניתוח מקצועי</h4>
+              <div className="bg-gray-50 rounded-lg p-4 text-right leading-relaxed whitespace-pre-wrap">
+                {analysis.analysis_text}
+              </div>
+            </div>
+
+            {/* Recommendations */}
+            {analysis.recommendations && analysis.recommendations.length > 0 && (
+              <div className="mb-6">
+                <h4 className="text-lg font-bold text-gray-900 mb-3 text-right">המלצות מפורטות</h4>
+                <div className="space-y-2">
+                  {analysis.recommendations.map((recommendation, index) => (
+                    <div key={index} className="flex items-start space-x-3 bg-blue-50 p-3 rounded-lg">
+                      <div className="text-right flex-1">
+                        <span className="text-blue-800">{recommendation}</span>
+                      </div>
+                      <div className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">
+                        {index + 1}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Analysis Metadata */}
+            <div className="border-t pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div className="bg-purple-50 p-3 rounded-lg">
+                  <div className="text-2xl font-bold text-purple-600">{analysis.analysis_type}</div>
+                  <div className="text-sm text-purple-800">סוג ניתוח</div>
+                </div>
+                <div className="bg-green-50 p-3 rounded-lg">
+                  <div className={`text-2xl font-bold ${getRiskColor(analysis.risk_assessment)}`}>
+                    {analysis.risk_assessment}
+                  </div>
+                  <div className="text-sm text-gray-600">רמת סיכון</div>
+                </div>
+                <div className="bg-blue-50 p-3 rounded-lg">
+                  <div className="text-2xl font-bold text-blue-600">
+                    {(analysis.confidence_score * 100).toFixed(0)}%
+                  </div>
+                  <div className="text-sm text-blue-800">דיוק ניתוח</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Features Info */}
+      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-6 border border-indigo-200">
+        <h3 className="text-lg font-bold text-gray-900 mb-3 text-right">🎯 יכולות סוכן ה-AI</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-right">
+          <div>
+            <h4 className="font-semibold text-indigo-800 mb-2">ניתוח תיק השקעות</h4>
+            <ul className="text-sm text-gray-600 space-y-1">
+              <li>• הערכת ביצועים כוללת</li>
+              <li>• ניתוח פיזור וסיכונים</li>
+              <li>• המלצות לשיפור</li>
+              <li>• הערכת עיתוי שוק</li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-semibold text-purple-800 mb-2">ניתוח עסקאות בודדות</h4>
+            <ul className="text-sm text-gray-600 space-y-1">
+              <li>• הערכת עיתוי כניסה</li>
+              <li>• ניתוח סיכון-תשואה</li>
+              <li>• תובנות טכניות</li>
+              <li>• לקחים לעסקאות עתידיות</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // Trade Form Component
 const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
