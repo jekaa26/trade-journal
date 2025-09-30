@@ -1126,7 +1126,7 @@ const Dashboard = () => {
 
   const fetchAdvancedStats = async () => {
     try {
-      const response = await axios.get(`${API}/advanced-stats`, { withCredentials: true });
+      const response = await axios.get(`${API}/stats/advanced`, { withCredentials: true });
       setAdvancedStats(response.data);
     } catch (error) {
       console.error('Error fetching advanced stats:', error);
