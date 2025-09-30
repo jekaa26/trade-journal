@@ -719,13 +719,32 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
     order_type: editTrade ? editTrade.order_type : 'buy',
     entry_price: editTrade ? editTrade.entry_price : '',
     commission: editTrade ? editTrade.commission : '0',
+    currency: editTrade ? editTrade.currency || 'USD' : 'USD',
+    strategy_id: editTrade ? editTrade.strategy_id || '' : '',
+    product_type: editTrade ? editTrade.product_type || 'stock' : 'stock',
     entry_reason: editTrade ? editTrade.entry_reason : '',
     profit_target: editTrade ? editTrade.profit_target || '' : '',
     stop_loss: editTrade ? editTrade.stop_loss || '' : '',
-    target_reasoning: editTrade ? editTrade.target_reasoning || '' : ''
+    target_reasoning: editTrade ? editTrade.target_reasoning || '' : '',
+    tradingview_url: editTrade ? editTrade.tradingview_url || '' : '',
+    tags: editTrade ? (editTrade.tags || []).join(', ') : ''
   });
   
+  const [strategies, setStrategies] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchStrategies();
+  }, []);
+
+  const fetchStrategies = async () => {
+    try {
+      const response = await axios.get(`${API}/strategies`, { withCredentials: true });
+      setStrategies(response.data);
+    } catch (error) {
+      console.error('Error fetching strategies:', error);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
