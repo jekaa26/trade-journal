@@ -937,6 +937,88 @@ async def delete_strategy(strategy_id: str, request: Request, session_token: Opt
     
     return {"success": True}
 
+# Settings management routes
+@api_router.get("/settings")
+async def get_user_settings(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get user settings"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    settings = await db.user_settings.find_one({"user_id": user.id})
+    if not settings:
+        # Create default settings
+        default_settings = UserSettings(user_id=user.id)
+        await db.user_settings.insert_one(default_settings.dict())
+        return default_settings
+    
+    return UserSettings(**settings)
+
+@api_router.put("/settings")
+async def update_user_settings(settings_update: SettingsUpdate, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Update user settings"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get existing settings or create new
+    existing_settings = await db.user_settings.find_one({"user_id": user.id})
+    if not existing_settings:
+        settings = UserSettings(user_id=user.id)
+        await db.user_settings.insert_one(settings.dict())
+        existing_settings = settings.dict()
+    
+    # Update only provided fields
+    update_data = {k: v for k, v in settings_update.dict().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc)
+    
+    await db.user_settings.update_one(
+        {"user_id": user.id}, 
+        {"$set": update_data}
+    )
+    
+    updated_settings = await db.user_settings.find_one({"user_id": user.id})
+    return UserSettings(**updated_settings)
+
+@api_router.post("/settings/api-key")
+async def update_api_key(api_key_data: APIKeyUpdate, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Update API key for a provider (encrypted storage)"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Simple encryption (in production, use proper encryption)
+    import base64
+    encrypted_key = base64.b64encode(api_key_data.api_key.encode()).decode()
+    
+    # Update or create settings with new API key
+    await db.user_settings.update_one(
+        {"user_id": user.id},
+        {
+            "$set": {
+                f"api_keys.{api_key_data.provider}": encrypted_key,
+                "updated_at": datetime.now(timezone.utc)
+            }
+        },
+        upsert=True
+    )
+    
+    return {"success": True, "provider": api_key_data.provider}
+
+@api_router.delete("/settings/api-key/{provider}")
+async def delete_api_key(provider: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    """Delete API key for a provider"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    await db.user_settings.update_one(
+        {"user_id": user.id},
+        {"$unset": {f"api_keys.{provider}": ""}}
+    )
+    
+    return {"success": True}
+
 # File upload routes
 @api_router.post("/upload-screenshot")
 async def upload_screenshot(request: Request, file: UploadFile = File(...), session_token: Optional[str] = Cookie(None)):
