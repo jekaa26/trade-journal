@@ -1734,35 +1734,59 @@ const AdvancedStatistics = ({ advancedStats }) => {
   return (
     <div className="space-y-8">
       {/* Core KPIs Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-4 text-white text-center shadow-lg">
-          <h4 className="text-sm font-medium mb-1">סה"כ עסקאות</h4>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div className="kpi-card stat-gradient-blue rounded-xl p-6 text-white text-center">
+          <div className="text-3xl mb-2">📊</div>
+          <h4 className="text-sm font-medium mb-1 opacity-90">סה"כ עסקאות</h4>
           <p className="text-2xl font-bold">{basic_stats.total_trades}</p>
+          <div className="text-xs opacity-75 mt-1">
+            {basic_stats.open_trades} פתוחות • {basic_stats.closed_trades} סגורות
+          </div>
         </div>
         
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-4 text-white text-center shadow-lg">
-          <h4 className="text-sm font-medium mb-1">אחוז הצלחה</h4>
+        <div className="kpi-card stat-gradient-green rounded-xl p-6 text-white text-center">
+          <div className="text-3xl mb-2">🎯</div>
+          <h4 className="text-sm font-medium mb-1 opacity-90">אחוז הצלחה</h4>
           <p className="text-2xl font-bold">{basic_stats.win_rate?.toFixed(1)}%</p>
+          <div className="text-xs opacity-75 mt-1">
+            {basic_stats.winning_trades}W • {basic_stats.losing_trades}L
+          </div>
         </div>
         
-        <div className={`bg-gradient-to-br ${basic_stats.total_pnl >= 0 ? 'from-emerald-500 to-emerald-600' : 'from-red-500 to-red-600'} rounded-xl p-4 text-white text-center shadow-lg`}>
-          <h4 className="text-sm font-medium mb-1">P&L כולל</h4>
+        <div className={`kpi-card rounded-xl p-6 text-white text-center ${basic_stats.total_pnl >= 0 ? 'stat-gradient-green' : 'stat-gradient-red'}`}>
+          <div className="text-3xl mb-2">{basic_stats.total_pnl >= 0 ? '💰' : '💸'}</div>
+          <h4 className="text-sm font-medium mb-1 opacity-90">P&L כולל</h4>
           <p className="text-2xl font-bold">₪{basic_stats.total_pnl?.toFixed(0)}</p>
+          <div className="text-xs opacity-75 mt-1">
+            {((basic_stats.total_pnl / 10000) * 100).toFixed(1)}% ROI
+          </div>
         </div>
         
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-4 text-white text-center shadow-lg">
-          <h4 className="text-sm font-medium mb-1">Profit Factor</h4>
+        <div className="kpi-card stat-gradient-purple rounded-xl p-6 text-white text-center">
+          <div className="text-3xl mb-2">⚖️</div>
+          <h4 className="text-sm font-medium mb-1 opacity-90">Profit Factor</h4>
           <p className="text-2xl font-bold">{basic_stats.profit_factor?.toFixed(2)}</p>
+          <div className="text-xs opacity-75 mt-1">
+            Avg Win: ₪{basic_stats.average_win?.toFixed(0)}
+          </div>
         </div>
         
-        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-4 text-white text-center shadow-lg">
-          <h4 className="text-sm font-medium mb-1">Drawdown מקסי</h4>
+        <div className="kpi-card stat-gradient-orange rounded-xl p-6 text-white text-center">
+          <div className="text-3xl mb-2">📉</div>
+          <h4 className="text-sm font-medium mb-1 opacity-90">Max Drawdown</h4>
           <p className="text-2xl font-bold">₪{advanced_metrics.max_drawdown?.toFixed(0)}</p>
+          <div className="text-xs opacity-75 mt-1">
+            {advanced_metrics.max_drawdown_percent?.toFixed(1)}% of capital
+          </div>
         </div>
         
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-4 text-white text-center shadow-lg">
-          <h4 className="text-sm font-medium mb-1">פוזיציה ממוצעת</h4>
+        <div className="kpi-card stat-gradient-indigo rounded-xl p-6 text-white text-center">
+          <div className="text-3xl mb-2">🎲</div>
+          <h4 className="text-sm font-medium mb-1 opacity-90">Avg Position</h4>
           <p className="text-2xl font-bold">₪{advanced_metrics.average_position_size?.toFixed(0)}</p>
+          <div className="text-xs opacity-75 mt-1">
+            Risk per trade
+          </div>
         </div>
       </div>
 
