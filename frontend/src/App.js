@@ -1103,6 +1103,7 @@ const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [trades, setTrades] = useState([]);
   const [stats, setStats] = useState({});
+  const [advancedStats, setAdvancedStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const fetchTrades = async () => {
@@ -1123,9 +1124,20 @@ const Dashboard = () => {
     }
   };
 
+  const fetchAdvancedStats = async () => {
+    try {
+      const response = await axios.get(`${API}/advanced-stats`, { withCredentials: true });
+      setAdvancedStats(response.data);
+    } catch (error) {
+      console.error('Error fetching advanced stats:', error);
+      // Fallback to basic stats if advanced stats fail
+      setAdvancedStats(null);
+    }
+  };
+
   const fetchData = async () => {
     setLoading(true);
-    await Promise.all([fetchTrades(), fetchStats()]);
+    await Promise.all([fetchTrades(), fetchStats(), fetchAdvancedStats()]);
     setLoading(false);
   };
 
