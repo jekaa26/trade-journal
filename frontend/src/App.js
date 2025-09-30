@@ -1815,15 +1815,55 @@ const AdvancedStatistics = ({ advancedStats }) => {
         </div>
 
         {/* Monthly P&L Chart */}
-        <div className="bg-white rounded-xl shadow-lg p-6 col-span-1 md:col-span-2 lg:col-span-3">
-          <h4 className="text-lg font-semibold text-gray-800 mb-4 text-right">ביצועים חודשיים</h4>
-          <ResponsiveContainer width="100%" height={200}>
+        <div className="chart-container col-span-1 md:col-span-2 lg:col-span-3">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
+              <span className="text-sm text-gray-600 dark:text-gray-300">Equity Curve</span>
+            </div>
+            <h4 className="text-lg font-semibold text-gray-800 dark:text-white text-right flex items-center">
+              <span className="ml-2">📈</span>
+              ביצועים חודשיים
+            </h4>
+          </div>
+          <ResponsiveContainer width="100%" height={250}>
             <LineChart data={monthlyPnlData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip formatter={(value) => [`₪${value.toFixed(2)}`, 'P&L']} />
-              <Line type="monotone" dataKey="pnl" stroke="#8884d8" strokeWidth={3} dot={{ r: 6 }} />
+              <defs>
+                <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#667eea" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="#764ba2" stopOpacity={0.1}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#6b7280', fontSize: 12 }}
+              />
+              <YAxis 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#6b7280', fontSize: 12 }}
+                tickFormatter={(value) => `₪${value.toFixed(0)}`}
+              />
+              <Tooltip 
+                formatter={(value) => [`₪${value.toFixed(2)}`, 'P&L']} 
+                contentStyle={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                  border: 'none',
+                  borderRadius: '12px',
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
+                }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="pnl" 
+                stroke="url(#pnlGradient)" 
+                strokeWidth={3} 
+                dot={{ r: 4, fill: '#667eea', strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 6, fill: '#667eea' }}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
