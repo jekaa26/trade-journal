@@ -2249,96 +2249,115 @@ const Dashboard = () => {
               </div>
             )}
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right flex items-center">
-                  <span className="ml-2">📊</span>
-                  עסקאות פתוחות ({openTrades.length})
+            {/* Recent Trades Table */}
+            <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6 mt-8">
+              <div className="flex justify-between items-center mb-6">
+                <div className="flex items-center space-x-4">
+                  <button className="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition duration-200 flex items-center">
+                    <span className="mr-2">📤</span>
+                    Export Data
+                  </button>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span className="text-slate-300 text-sm">Live Updates</span>
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-slate-100 text-right flex items-center">
+                  <span className="ml-2">📋</span>
+                  עסקאות אחרונות ({trades.length})
                 </h3>
-                {openTrades.length > 0 ? (
-                  <div className="space-y-3">
-                    {openTrades.slice(0, 5).map((trade) => (
-                      <div key={trade.id} className="flex justify-between items-center p-4 bg-gradient-to-l from-yellow-50 to-orange-50 rounded-lg border-l-4 border-yellow-400">
-                        <div className="text-right">
-                          <p className="font-semibold text-lg">{trade.asset}</p>
-                          <p className="text-sm text-gray-600">{trade.quantity} יחידות • ₪{trade.entry_price}</p>
-                          {trade.strategy_name && (
-                            <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
-                              {trade.strategy_name}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-left">
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            trade.order_type === 'buy' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                          }`}>
-                            {trade.order_type === 'buy' ? '📈 קנייה' : '📉 מכירה'}
-                          </span>
-                          <div className="text-xs text-gray-500 mt-1">
-                            {trade.date}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="text-6xl mb-4">💤</div>
-                    <p className="text-gray-500">אין עסקאות פתוחות</p>
-                    <button
-                      onClick={() => setActiveTab('add-trade')}
-                      className="mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200"
-                    >
-                      הוסף עסקה חדשה
-                    </button>
-                  </div>
-                )}
               </div>
               
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-4 text-right flex items-center">
-                  <span className="ml-2">📈</span>
-                  עסקאות אחרונות
-                </h3>
-                {closedTrades.length > 0 ? (
-                  <div className="space-y-3">
-                    {closedTrades.slice(0, 5).map((trade) => (
-                      <div key={trade.id} className={`flex justify-between items-center p-4 rounded-lg border-l-4 ${
-                        trade.result_amount >= 0 
-                          ? 'bg-gradient-to-l from-green-50 to-emerald-50 border-green-400' 
-                          : 'bg-gradient-to-l from-red-50 to-pink-50 border-red-400'
-                      }`}>
-                        <div className="text-right">
-                          <p className="font-semibold text-lg">{trade.asset}</p>
-                          <p className="text-sm text-gray-600">{trade.date}</p>
-                          {trade.strategy_name && (
-                            <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
-                              {trade.strategy_name}
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-700">
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Date</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Symbol</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Type</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Entry</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Exit</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">P&L</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">%</th>
+                      <th className="text-right py-4 px-4 text-slate-300 font-semibold text-sm">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {trades.slice(0, 8).map((trade, index) => (
+                      <tr key={trade.id} className="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                        <td className="py-4 px-4 text-slate-200 text-sm">
+                          {trade.date}
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="flex items-center">
+                            <div className="text-right">
+                              <div className="font-semibold text-slate-100">{trade.asset}</div>
+                              {trade.strategy_name && (
+                                <div className="text-xs text-purple-400">{trade.strategy_name}</div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            trade.order_type === 'buy' 
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
+                              : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                          }`}>
+                            {trade.order_type === 'buy' ? '📈 BUY' : '📉 SELL'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4 text-slate-200 font-mono text-sm">
+                          ${trade.entry_price?.toFixed(2)}
+                        </td>
+                        <td className="py-4 px-4 text-slate-200 font-mono text-sm">
+                          {trade.exit_price ? `$${trade.exit_price.toFixed(2)}` : '-'}
+                        </td>
+                        <td className="py-4 px-4">
+                          <span className={`font-bold ${
+                            trade.result_amount >= 0 ? 'text-emerald-400' : 'text-red-400'
+                          }`}>
+                            {trade.result_amount ? `${trade.result_amount >= 0 ? '+' : ''}$${trade.result_amount.toFixed(2)}` : '-'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4">
+                          <span className={`text-sm ${
+                            trade.result_percent >= 0 ? 'text-emerald-400' : 'text-red-400'
+                          }`}>
+                            {trade.result_percent ? `${trade.result_percent >= 0 ? '+' : ''}${trade.result_percent.toFixed(1)}%` : '-'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="flex items-center">
+                            <div className={`w-2 h-2 rounded-full mr-2 ${
+                              trade.status === 'open' ? 'bg-yellow-400' : 'bg-slate-500'
+                            }`}></div>
+                            <span className={`text-xs font-medium ${
+                              trade.status === 'open' ? 'text-yellow-400' : 'text-slate-400'
+                            }`}>
+                              {trade.status === 'open' ? 'OPEN' : 'CLOSED'}
                             </span>
-                          )}
-                        </div>
-                        <div className={`text-left`}>
-                          <div className={`text-lg font-bold ${
-                            trade.result_amount >= 0 ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                            ₪{trade.result_amount?.toFixed(2)}
                           </div>
-                          <div className={`text-sm ${
-                            trade.result_amount >= 0 ? 'text-green-500' : 'text-red-500'
-                          }`}>
-                            {trade.result_percent?.toFixed(1)}%
-                          </div>
-                        </div>
-                      </div>
+                        </td>
+                      </tr>
                     ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="text-6xl mb-4">📭</div>
-                    <p className="text-gray-500">אין עסקאות סגורות</p>
-                  </div>
-                )}
+                  </tbody>
+                </table>
               </div>
+              
+              {trades.length === 0 && (
+                <div className="text-center py-12">
+                  <div className="text-6xl mb-4">📊</div>
+                  <p className="text-slate-400 mb-2">No trades yet</p>
+                  <p className="text-slate-500 text-sm mb-4">Start by adding your first trade</p>
+                  <button
+                    onClick={() => setActiveTab('add-trade')}
+                    className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition duration-200"
+                  >
+                    Add First Trade
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
