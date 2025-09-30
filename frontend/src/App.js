@@ -2147,7 +2147,7 @@ const Dashboard = () => {
   const closedTrades = trades.filter(trade => trade.status === 'closed');
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 trading-dashboard" dir="rtl">
+    <div className="min-h-screen bg-slate-900 trading-dashboard" dir="rtl" style={{background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)'}}>
       {/* Header */}
       <header className="nav-modern border-b dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
