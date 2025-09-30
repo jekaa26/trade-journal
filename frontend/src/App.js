@@ -732,6 +732,7 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
   
   const [strategies, setStrategies] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [uploadingScreenshots, setUploadingScreenshots] = useState(false);
 
   useEffect(() => {
     fetchStrategies();
@@ -744,6 +745,48 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
     } catch (error) {
       console.error('Error fetching strategies:', error);
     }
+  };
+
+  const handleScreenshotUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    setUploadingScreenshots(true);
+    const uploadedUrls = [...(formData.screenshot_urls || [])];
+
+    try {
+      for (const file of files) {
+        const formDataUpload = new FormData();
+        formDataUpload.append('file', file);
+
+        const response = await axios.post(`${API}/upload-screenshot`, formDataUpload, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+          withCredentials: true
+        });
+
+        uploadedUrls.push(response.data.url);
+      }
+
+      setFormData({
+        ...formData,
+        screenshot_urls: uploadedUrls
+      });
+    } catch (error) {
+      console.error('Error uploading screenshots:', error);
+      alert('שגיאה בהעלאת התמונות');
+    } finally {
+      setUploadingScreenshots(false);
+    }
+  };
+
+  const removeScreenshot = (indexToRemove) => {
+    const updatedUrls = formData.screenshot_urls.filter((_, index) => index !== indexToRemove);
+    setFormData({
+      ...formData,
+      screenshot_urls: updatedUrls
+    });
   };
 
   const handleSubmit = async (e) => {
