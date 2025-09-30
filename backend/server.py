@@ -63,6 +63,27 @@ class Strategy(BaseModel):
     is_active: bool = True
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class UserSettings(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    theme: str = "light"  # "light" or "dark"
+    currency: str = "USD"
+    timezone: str = "UTC"
+    api_keys: dict = Field(default_factory=dict)  # Encrypted API keys
+    notifications_enabled: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SettingsUpdate(BaseModel):
+    theme: Optional[str] = None
+    currency: Optional[str] = None
+    timezone: Optional[str] = None
+    notifications_enabled: Optional[bool] = None
+
+class APIKeyUpdate(BaseModel):
+    provider: str  # "openai", "anthropic", "custom"
+    api_key: str
+
 class StrategyCreate(BaseModel):
     name: str
     description: Optional[str] = None
