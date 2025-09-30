@@ -54,6 +54,7 @@ class Trade(BaseModel):
     entry_price: float
     exit_price: Optional[float] = None
     commission: float = 0.0
+    currency: str = "USD"  # Default to USD
     entry_reason: str  # Technical/Fundamental analysis
     profit_target: Optional[float] = None
     stop_loss: Optional[float] = None
