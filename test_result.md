@@ -301,6 +301,7 @@ metadata:
 test_plan:
   current_focus:
     - "Dark Mode Text Visibility Fix"
+    - "Trade Form Navigation After Save"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
