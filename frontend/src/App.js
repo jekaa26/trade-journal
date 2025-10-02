@@ -1111,9 +1111,16 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
     setLoading(true);
     
     try {
-      // Process tags
+      // Process and convert data types for backend validation
       const processedData = {
         ...formData,
+        // Convert string inputs to proper types
+        quantity: parseInt(formData.quantity) || 0,
+        entry_price: parseFloat(formData.entry_price) || 0,
+        commission: parseFloat(formData.commission) || 0,
+        profit_target: formData.profit_target ? parseFloat(formData.profit_target) : null,
+        stop_loss: formData.stop_loss ? parseFloat(formData.stop_loss) : null,
+        // Process tags
         tags: formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)
       };
       
