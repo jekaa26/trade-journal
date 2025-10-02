@@ -71,6 +71,30 @@
   box-shadow: 0 10px 15px -3px var(--shadow), 0 4px 6px -2px var(--shadow) !important;
 }
 
+/* Dark mode input and select fields */
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: var(--bg-tertiary) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-color) !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: var(--text-secondary) !important;
+}
+
+/* Dark mode labels */
+.dark label {
+  color: var(--text-primary) !important;
+}
+
+/* Dark mode buttons */
+.dark button {
+  color: var(--text-primary);
+}
+
 /* Modern Trading Dashboard Styles - Inspired by Tradervue/TraderSync */
 .trading-dashboard {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
