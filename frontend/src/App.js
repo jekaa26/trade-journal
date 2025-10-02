@@ -1119,9 +1119,11 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
       
       if (editTrade) {
         await axios.put(`${API}/trades/${editTrade.id}`, processedData, { withCredentials: true });
+        alert('✅ העסקה עודכנה בהצלחה!');
         onTradeUpdated();
       } else {
         await axios.post(`${API}/trades`, processedData, { withCredentials: true });
+        alert('✅ העסקה נשמרה בהצלחה!');
         onTradeAdded();
         // Reset form
         setFormData({
@@ -1140,12 +1142,13 @@ const TradeForm = ({ onTradeAdded, editTrade, onTradeUpdated }) => {
           stop_loss: '',
           target_reasoning: '',
           tradingview_url: '',
-          tags: ''
+          tags: '',
+          screenshot_urls: []
         });
       }
     } catch (error) {
       console.error('Error saving trade:', error);
-      alert('שגיאה בשמירת העסקה');
+      alert('❌ שגיאה בשמירת העסקה: ' + (error.response?.data?.detail || error.message));
     } finally {
       setLoading(false);
     }
