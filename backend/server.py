@@ -1077,6 +1077,116 @@ async def upload_screenshot(request: Request, file: UploadFile = File(...), sess
     file_url = f"/uploads/{unique_filename}"
     return {"url": file_url, "filename": unique_filename}
 
+@api_router.post("/import-trades")
+async def import_trades(request: Request, file: UploadFile = File(...), session_token: Optional[str] = Cookie(None)):
+    """Import trades from CSV file"""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Validate file type
+    if not file.filename.endswith('.csv'):
+        raise HTTPException(status_code=400, detail="File must be a CSV")
+    
+    try:
+        # Read CSV file
+        contents = await file.read()
+        csv_text = contents.decode('utf-8')
+        csv_reader = csv.DictReader(io.StringIO(csv_text))
+        
+        imported_trades = []
+        skipped_rows = []
+        
+        for row_num, row in enumerate(csv_reader, start=1):
+            try:
+                # Parse date (MM/DD/YYYY format)
+                date_str = row.get('Date', '').strip()
+                if not date_str:
+                    skipped_rows.append({"row": row_num, "reason": "Missing date"})
+                    continue
+                
+                # Convert date format from MM/DD/YYYY to YYYY-MM-DD
+                date_parts = date_str.split('/')
+                if len(date_parts) != 3:
+                    skipped_rows.append({"row": row_num, "reason": "Invalid date format"})
+                    continue
+                formatted_date = f"{date_parts[2]}-{date_parts[0].zfill(2)}-{date_parts[1].zfill(2)}"
+                
+                # Parse symbol
+                symbol = row.get('Symbol', '').strip()
+                if not symbol:
+                    skipped_rows.append({"row": row_num, "reason": "Missing symbol"})
+                    continue
+                
+                # Parse side (Buy/Sell)
+                side = row.get('Side', '').strip()
+                if side not in ['Buy', 'Sell', 'Short', 'Cover']:
+                    skipped_rows.append({"row": row_num, "reason": f"Unknown side: {side}"})
+                    continue
+                
+                # Map side to order_type
+                if side in ['Buy', 'Cover']:
+                    order_type = 'buy'
+                else:  # Sell or Short
+                    order_type = 'sell'
+                
+                # Parse quantity
+                quantity_str = row.get('Quantity', '').strip().replace(',', '')
+                try:
+                    quantity = abs(int(float(quantity_str)))  # Use absolute value
+                except:
+                    skipped_rows.append({"row": row_num, "reason": "Invalid quantity"})
+                    continue
+                
+                # Parse price
+                price_str = row.get('Price', '').strip().replace('$', '').replace(',', '')
+                try:
+                    price = float(price_str)
+                except:
+                    skipped_rows.append({"row": row_num, "reason": "Invalid price"})
+                    continue
+                
+                # Parse commission
+                commission_str = row.get('Commission', '').strip().replace('$', '').replace(',', '').replace('-', '')
+                try:
+                    commission = abs(float(commission_str)) if commission_str else 0.0
+                except:
+                    commission = 0.0
+                
+                # Create trade object
+                trade = Trade(
+                    user_id=user.id,
+                    date=formatted_date,
+                    time="00:00",  # Default time since not in CSV
+                    asset=symbol,
+                    quantity=quantity,
+                    order_type=order_type,
+                    entry_price=price,
+                    commission=commission,
+                    currency="USD",
+                    entry_reason=f"Imported from CSV - {side}",
+                    status="closed" if order_type == "sell" else "open",
+                    product_type="stock"
+                )
+                
+                # Save to database
+                await db.trades.insert_one(trade.dict())
+                imported_trades.append(trade.dict())
+                
+            except Exception as e:
+                skipped_rows.append({"row": row_num, "reason": str(e)})
+                continue
+        
+        return {
+            "success": True,
+            "imported_count": len(imported_trades),
+            "skipped_count": len(skipped_rows),
+            "skipped_rows": skipped_rows[:10]  # Return first 10 skipped rows
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to process CSV: {str(e)}")
+
 # Dashboard route
 @api_router.get("/dashboard")
 async def get_dashboard(request: Request, session_token: Optional[str] = Cookie(None)):
