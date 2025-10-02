@@ -122,6 +122,9 @@ class Trade(BaseModel):
     status: str = "open"  # "open", "closed"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    class Config:
+        extra = "ignore"  # Ignore extra fields like MongoDB's _id
 
 class TradeCreate(BaseModel):
     date: str
