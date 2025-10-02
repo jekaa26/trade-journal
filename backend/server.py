@@ -47,12 +47,18 @@ class User(BaseModel):
     name: str
     picture: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    class Config:
+        extra = "ignore"
 
 class UserSession(BaseModel):
     session_token: str
     user_id: str
     expires_at: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    class Config:
+        extra = "ignore"
 
 class Strategy(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -62,6 +68,9 @@ class Strategy(BaseModel):
     color: str = "#3B82F6"  # Default blue color
     is_active: bool = True
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    class Config:
+        extra = "ignore"
 
 class UserSettings(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -73,6 +82,9 @@ class UserSettings(BaseModel):
     notifications_enabled: bool = True
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    class Config:
+        extra = "ignore"
 
 class SettingsUpdate(BaseModel):
     theme: Optional[str] = None
