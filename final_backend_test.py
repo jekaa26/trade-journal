@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).parent / "backend"
 load_dotenv(ROOT_DIR / '.env')
 
-BASE_URL = "https://stock-tracker-269.preview.emergentagent.com/api"
+BASE_URL = "https://trademanual.preview.emergentagent.com/api"
 
 class FinalBackendTest:
     def __init__(self):

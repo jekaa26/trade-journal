@@ -20,7 +20,7 @@ ROOT_DIR = Path(__file__).parent / "backend"
 load_dotenv(ROOT_DIR / '.env')
 
 # Backend URL from frontend/.env
-BASE_URL = "https://stock-tracker-269.preview.emergentagent.com/api"
+BASE_URL = "https://trademanual.preview.emergentagent.com/api"
 
 class ComprehensiveBackendTester:
     def __init__(self):

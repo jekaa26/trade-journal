@@ -1706,6 +1706,7 @@ const TradesList = ({ trades, onTradeUpdated }) => {
         </div>
       )}
     </div>
+    </div>
   );
 };
 
