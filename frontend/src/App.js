@@ -1462,6 +1462,7 @@ const TradesList = ({ trades, onTradeUpdated }) => {
   const { theme } = useTheme();
   const [selectedTrade, setSelectedTrade] = useState(null);
   const [showCloseModal, setShowCloseModal] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [closeFormData, setCloseFormData] = useState({
     exit_price: '',
     exit_reason: '',
