@@ -2129,8 +2129,8 @@ const Dashboard = () => {
     fetchData();
   }, []);
 
-  const handleTradeUpdated = () => {
-    fetchData();
+  const handleTradeUpdated = async () => {
+    await fetchData();
     // Navigate to trades tab after successful save
     setActiveTab('trades');
   };
