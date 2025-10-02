@@ -50,6 +50,18 @@
   color: var(--text-secondary) !important;
 }
 
+.dark .text-gray-700 {
+  color: var(--text-primary) !important;
+}
+
+.dark .text-gray-800 {
+  color: var(--text-primary) !important;
+}
+
+.dark .text-gray-500 {
+  color: var(--text-secondary) !important;
+}
+
 .dark .border-gray-200,
 .dark .border-gray-300 {
   border-color: var(--border-color) !important;
