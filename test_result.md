@@ -295,6 +295,18 @@ frontend:
           agent: "testing"
           comment: "CRITICAL FIX APPLIED: Identified and fixed the root cause of trade creation failures. Issue was data type mismatch - frontend was sending strings for numeric fields (quantity: '', entry_price: '', commission: '0') but backend expected proper types (int, float). Added type conversion in handleSubmit: parseInt(quantity), parseFloat(entry_price), parseFloat(commission), proper null handling for optional fields. This resolves 422 Unprocessable Entity errors seen in backend logs. Trade creation should now work properly with success messages and navigation."
 
+  - task: "CSV Import Feature"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py, /app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "User requested ability to import trades from broker CSV files. Implemented: Backend endpoint /api/import-trades that parses CSV files (Date, Symbol, Side, Quantity, Price, Commission), converts data formats, and creates trades in database. Frontend: Added file upload button in TradesList component with progress indicator and result summary. Supports Buy/Sell/Short/Cover transactions, handles currency formatting, validates data, and reports skipped rows."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
