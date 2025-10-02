@@ -1551,9 +1551,16 @@ const TradesList = ({ trades, onTradeUpdated }) => {
     <div className="chart-container">
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center space-x-3">
-          <button className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200">
-            📤 ייצא נתונים
-          </button>
+          <label className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200 cursor-pointer">
+            {importing ? '⏳ מייבא...' : '📥 ייבא עסקאות מ-CSV'}
+            <input
+              type="file"
+              accept=".csv"
+              onChange={handleImportCSV}
+              disabled={importing}
+              className="hidden"
+            />
+          </label>
           <button className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-4 py-2 rounded-lg text-sm transition duration-200">
             🔍 סינון מתקדם
           </button>
