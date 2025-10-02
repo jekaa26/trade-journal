@@ -138,6 +138,11 @@ class TradeCreate(BaseModel):
     profit_target_percent: Optional[float] = None
     stop_loss_percent: Optional[float] = None
     target_reasoning: Optional[str] = None
+    strategy_id: Optional[str] = None
+    product_type: str = "stock"
+    tradingview_url: Optional[str] = None
+    tags: List[str] = Field(default_factory=list)
+    screenshot_urls: List[str] = Field(default_factory=list)
 
 class TradeUpdate(BaseModel):
     exit_price: Optional[float] = None
