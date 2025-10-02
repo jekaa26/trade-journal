@@ -1500,6 +1500,43 @@ const TradesList = ({ trades, onTradeUpdated }) => {
     }
   };
 
+  const handleImportCSV = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    setImporting(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await axios.post(`${API}/import-trades`, formData, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      const { imported_count, skipped_count, skipped_rows } = response.data;
+      
+      let message = `✅ ייבוא הושלם!\n\n`;
+      message += `✔️ יובאו: ${imported_count} עסקאות\n`;
+      if (skipped_count > 0) {
+        message += `⚠️ דולגו: ${skipped_count} שורות\n`;
+      }
+      
+      alert(message);
+      onTradeUpdated();
+      
+      // Reset file input
+      event.target.value = '';
+    } catch (error) {
+      console.error('Error importing trades:', error);
+      alert('❌ שגיאה בייבוא הקובץ: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const formatPnL = (amount, percent) => {
     if (amount === null || amount === undefined) return 'N/A';
     const color = amount >= 0 ? 'text-green-600' : 'text-red-600';
