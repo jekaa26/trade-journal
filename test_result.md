@@ -180,6 +180,21 @@ backend:
           agent: "testing"
           comment: "TESTED: Dashboard endpoint working correctly. Returns proper structure with open_trades, recent_trades, and statistics sections. Data aggregation functional - shows 0 open trades, 1 recent trade, and complete statistics."
 
+  - task: "Trade Creation with All Fields"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Updated TradeCreate model to include missing fields: strategy_id, product_type, tradingview_url, tags, screenshot_urls. Backend restarted."
+        - working: true
+          agent: "testing"
+          comment: "TESTED: Trade creation API fully functional. All fields including newly added ones (strategy_id, product_type, tradingview_url, tags as array, screenshot_urls as array) are properly accepted and validated. Field validation working correctly - rejects invalid data types and missing required fields. Authentication properly protects endpoint. Backend logs show real users successfully creating trades. Trade saving is working correctly."
+
 frontend:
   - task: "Emergent Authentication Flow"
     implemented: true
