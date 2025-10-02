@@ -512,7 +512,8 @@ async def get_trades(request: Request, status: Optional[str] = None, session_tok
     for trade in trades:
         trade_dict = dict(trade)
         # Remove MongoDB _id field as it's not JSON serializable
-        trade_dict.pop('_id', None)
+        if '_id' in trade_dict:
+            del trade_dict['_id']
         if trade.get("strategy_id"):
             strategy = await db.strategies.find_one({"id": trade["strategy_id"]})
             if strategy:
