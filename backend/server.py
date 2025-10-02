@@ -510,16 +510,21 @@ async def get_trades(request: Request, status: Optional[str] = None, session_tok
     # Enrich trades with strategy information
     enriched_trades = []
     for trade in trades:
-        trade_dict = dict(trade)
-        # Remove MongoDB _id field as it's not JSON serializable
-        if '_id' in trade_dict:
-            del trade_dict['_id']
-        if trade.get("strategy_id"):
-            strategy = await db.strategies.find_one({"id": trade["strategy_id"]})
-            if strategy:
-                trade_dict["strategy_name"] = strategy["name"]
-                trade_dict["strategy_color"] = strategy["color"]
-        enriched_trades.append(trade_dict)
+        try:
+            trade_dict = dict(trade)
+            # Remove MongoDB _id field as it's not JSON serializable
+            if '_id' in trade_dict:
+                del trade_dict['_id']
+            if trade.get("strategy_id"):
+                strategy = await db.strategies.find_one({"id": trade["strategy_id"]})
+                if strategy:
+                    trade_dict["strategy_name"] = strategy["name"]
+                    trade_dict["strategy_color"] = strategy["color"]
+            enriched_trades.append(trade_dict)
+        except Exception as e:
+            # Log error but continue processing other trades
+            print(f"Error processing trade: {e}")
+            continue
     
     return enriched_trades
 
