@@ -1463,6 +1463,9 @@ const TradesList = ({ trades, onTradeUpdated }) => {
   const [selectedTrade, setSelectedTrade] = useState(null);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewTrades, setPreviewTrades] = useState([]);
+  const [selectedPreviewTrades, setSelectedPreviewTrades] = useState([]);
   const [closeFormData, setCloseFormData] = useState({
     exit_price: '',
     exit_reason: '',
