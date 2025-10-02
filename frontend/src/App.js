@@ -2131,6 +2131,8 @@ const Dashboard = () => {
 
   const handleTradeUpdated = () => {
     fetchData();
+    // Navigate to trades tab after successful save
+    setActiveTab('trades');
   };
 
   if (loading) {
