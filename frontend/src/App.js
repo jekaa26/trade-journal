@@ -1512,32 +1512,85 @@ const TradesList = ({ trades, onTradeUpdated }) => {
     formData.append('file', file);
 
     try {
-      const response = await axios.post(`${API}/import-trades`, formData, {
+      const response = await axios.post(`${API}/import-trades-preview`, formData, {
         withCredentials: true,
         headers: {
           'Content-Type': 'multipart/form-data'
         }
       });
 
-      const { imported_count, skipped_count, skipped_rows } = response.data;
+      const { preview_trades, skipped_count } = response.data;
       
-      let message = `✅ ייבוא הושלם!\n\n`;
-      message += `✔️ יובאו: ${imported_count} עסקאות\n`;
-      if (skipped_count > 0) {
-        message += `⚠️ דולגו: ${skipped_count} שורות\n`;
+      if (preview_trades.length === 0) {
+        alert('❌ לא נמצאו עסקאות תקינות בקובץ');
+        return;
       }
-      
-      alert(message);
-      onTradeUpdated();
+
+      setPreviewTrades(preview_trades);
+      setSelectedPreviewTrades(preview_trades.map((_, idx) => idx)); // Select all by default
+      setShowPreviewModal(true);
       
       // Reset file input
       event.target.value = '';
     } catch (error) {
-      console.error('Error importing trades:', error);
-      alert('❌ שגיאה בייבוא הקובץ: ' + (error.response?.data?.detail || error.message));
+      console.error('Error previewing trades:', error);
+      alert('❌ שגיאה בקריאת הקובץ: ' + (error.response?.data?.detail || error.message));
     } finally {
       setImporting(false);
     }
+  };
+
+  const handleConfirmImport = async () => {
+    setImporting(true);
+    
+    try {
+      const tradesToImport = selectedPreviewTrades.map(idx => previewTrades[idx]);
+      
+      const response = await axios.post(`${API}/import-trades-confirm`, tradesToImport, {
+        withCredentials: true
+      });
+
+      const { imported_count } = response.data;
+      
+      alert(`✅ ייבוא הושלם!\n\n✔️ יובאו: ${imported_count} עסקאות`);
+      
+      setShowPreviewModal(false);
+      setPreviewTrades([]);
+      setSelectedPreviewTrades([]);
+      onTradeUpdated();
+      
+    } catch (error) {
+      console.error('Error importing trades:', error);
+      alert('❌ שגיאה בייבוא העסקאות: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const toggleTradeSelection = (index) => {
+    if (selectedPreviewTrades.includes(index)) {
+      setSelectedPreviewTrades(selectedPreviewTrades.filter(i => i !== index));
+    } else {
+      setSelectedPreviewTrades([...selectedPreviewTrades, index]);
+    }
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedPreviewTrades.length === previewTrades.length) {
+      setSelectedPreviewTrades([]);
+    } else {
+      setSelectedPreviewTrades(previewTrades.map((_, idx) => idx));
+    }
+  };
+
+  const calculatePortfolioSize = () => {
+    return selectedPreviewTrades.reduce((total, idx) => {
+      const trade = previewTrades[idx];
+      if (trade.status === 'open') {
+        return total + trade.total_value;
+      }
+      return total;
+    }, 0);
   };
 
   const formatPnL = (amount, percent) => {
