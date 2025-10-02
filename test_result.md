@@ -268,6 +268,18 @@ frontend:
           agent: "main"
           comment: "Built comprehensive trades table with Hebrew headers, status indicators, and P&L visualization."
 
+  - task: "Dark Mode Text Visibility Fix"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.css"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "User reported text not visible in dark mode. Fixed by adding comprehensive CSS rules for dark mode including: text-gray-700, text-gray-800, text-gray-500, input/select/textarea background and text colors, label colors, table cell colors, and placeholder colors. All text should now be visible in dark mode."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
